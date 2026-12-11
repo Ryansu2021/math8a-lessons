@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-1 因式分解解一元二次方程式 — 國中數學八上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261211a"></script>
+<script src="../meis.js?v=20261211a"></script>
+<link rel="stylesheet" href="../practice.css?v=20261211a">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 4-1 因式分解解一元二次方程式. Beat table and decisions: books/math8a/chapters/ch09.md.
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 9, title: '4-1 因式分解解一元二次方程式', minutes: 9, language: 'zh-TW', next: '../ch10/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '八年級上學期 · 第 4 章', chapterComplete: '4-1 完成' });
+
+const VX = '#6b46c1';    // the unknown, the factors that hold x
+const VY = '#1f6fc5';    // the second factor
+const CT = '#137a73';    // constants
+const AG = '#c0397a';    // "= 0", the key property
+const SG = COL.task;     // questions, the step to watch
+const OK = '#2f8a4a';    // solutions
+const NO = '#d14b2b';    // not a solution / not allowed
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// one line of maths: items 'text' | parts array | { t, fill }; hidden until shown
+const row = (p, items, x, y, size = 60, anchor = 'start') => tokens(p, items, { x, y, size, anchor, o: 0 });
+// a line that appears token by token at t0
+const line = (p, items, x, y, t0, { size = 60, anchor = 'start', step = .08 } = {}) => {
+  const r = row(p, items, x, y, size, anchor); showAll(r, t0, step); return r;
+};
+// a framed rule: maths in a rounded box with a caption under it
+function ruleBox(p, parts, x, y, t0, { color = VX, caption, size = 54, w = 900 } = {}) {
+  const g = G(p, { o: 0 });
+  mk('rect', { x: x - w / 2, y: y - size * 1.25, width: w, height: caption ? size * 2.5 : size * 1.9, rx: 22, fill: COL.board, stroke: color, 'stroke-width': 3 }, g);
+  M(g, parts, { x, y, size, fill: color });
+  if (caption) T(g, caption, { x, y: y + size * .95, size: 26, fill: COL.dim, anchor: 'middle', weight: 600 });
+  show(g, t0, .5);
+  return g;
+}
+const mark = (p, ok, x, y, t0, str) =>
+  show(word(p, (ok ? '✓' : '✗') + (str ? '  ' + str : ''), x, y, { size: 34, fill: ok ? OK : NO, weight: 700, anchor: 'start' }), t0, .3);
+const neg = (n, d) => ['−', F(n, d)];
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '4-1 因式分解解一元二次方程式', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '八年級上學期 · 第 4 章', 800, 170, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '4-1 因式分解解一元二次方程式', 800, 260, { size: 76, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const els = [g];
+    const q = word(scene, '今年的年齡 × 6 年前的年齡 = 40', 800, 420, { size: 40, weight: 600 });
+    show(q, m('q', .5), .4); els.push(q);
+    const s = word(scene, '設今年 x 歲，6 年前是 (x − 6) 歲', 800, 500, { size: 30, fill: COL.dim });
+    show(s, m('eq', .3), .4); els.push(s);
+    els.push(...line(scene, [{ t: 'x', fill: VX }, '(', { t: 'x − 6', fill: VY }, ') = 40'], 800, 610, m('eq', 4), { size: 72, anchor: 'middle' }));
+    els.push(...line(scene, [{ t: 'x² − 6x', fill: VX }, ' − 40', ' = 0'], 800, 730, m('exp', 1.5), { size: 72, anchor: 'middle' }));
+    const pl = pill(scene, '一元二次方程式', 800, 830, SG, { size: 30 }); show(pl, m('exp', 4), .4); els.push(pl);
+    els.forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['define', '一元二次方程式', (m, D) => {
+    const p = panel(0);
+    ruleBox(p, ['ax² + bx + c = 0   (a ≠ 0)'], 800, 200, m('def', .3), { caption: '只含一種未知數，最高次數是 2', w: 860 });
+    line(p, ['x² + 5x = −6'], 300, 430, m('ex', .3), { size: 52 }); mark(p, true, 720, 420, m('ex', 1.5));
+    line(p, ['(x − 2)(x + 3) = 0'], 300, 520, m('ex', 3), { size: 52 }); mark(p, true, 720, 510, m('ex', 4.5));
+    line(p, ['x² + 3x = x² − 1'], 300, 640, m('non', .3), { size: 52 });
+    mark(p, false, 720, 630, m('non', 4), '化簡後 3x = −1，是一次');
+    line(p, ['x² + 2x − 1'], 300, 750, m('non2', .3), { size: 52 });
+    mark(p, false, 720, 740, m('non2', 1.5), '沒有等號，不是方程式');
+  }],
+
+  ['q1', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-what', prompt: ['下面哪一個是一元二次方程式？'],
+    build: choice([
+      [$m('3x − 7 = 2')],
+      [$m('x² − 4x + 1')],
+      [$m('x(x + 2) = 15')],
+      [$m('x² + 2x = x² + 5')],
+    ], 2, 'x(x + 2) = 15 展開是 x² + 2x − 15 = 0，只有一種未知數、最高次數 2。', [
+      '最高次數是 1，是一元一次方程式。',
+      '沒有等號，只是一個多項式。',
+      null,
+      '兩邊的 x² 消掉後是 2x = 5，只剩一次。',
+    ]),
+  }], done) }],
+
+  ['root', '方程式的解（根）', (m, D) => {
+    const p = panel(0);
+    show(word(p, '使等號成立的數 = 方程式的解，也叫做根', 800, 170, { size: 36, weight: 700, fill: SG }), .3, .4);
+    line(p, [{ t: 'x² − 5x + 6', fill: VX }, ' = 0'], 800, 290, m('eq', .3), { size: 66, anchor: 'middle' });
+    show(M(p, ['x = 3'], { x: 340, y: 420, size: 52, fill: SG, anchor: 'end', o: 0 }), m('a', .2), .3);
+    show(M(p, ['3² − 5 × 3 + 6 = 9 − 15 + 6 = 0'], { x: 400, y: 420, size: 50, anchor: 'start', o: 0 }), m('a', .8), .4);
+    mark(p, true, 1220, 410, m('a', 4), '3 是解');
+    show(M(p, ['x = 1'], { x: 340, y: 530, size: 52, fill: SG, anchor: 'end', o: 0 }), m('b', .2), .3);
+    show(M(p, ['1² − 5 × 1 + 6 = 1 − 5 + 6 = 2'], { x: 400, y: 530, size: 50, anchor: 'start', o: 0 }), m('b', .8), .4);
+    mark(p, false, 1220, 520, m('b', 4), '2 ≠ 0');
+    show(pill(p, '一個一個代入太慢 → 找更好的方法', 800, 690, VX, { size: 30 }), m('hard', 1), .5);
+  }],
+
+  ['q2', '隨堂練習', () => {
+    const p = panel(0);
+    show(M(p, ['x² − 3x − 4 = 0'], { x: 800, y: 380, size: 84, o: 0 }), .3, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-sub', prompt: ['把數代入 x² − 3x − 4，算出它的值。'],
+    build: blanks([
+      { parts: ['x = 4 時，值是 ', { box: '0' }], why: '4² − 3 × 4 − 4 = 16 − 12 − 4 = 0，所以 4 是解。', hint: '先算 4²，再減 3 × 4，再減 4。',
+        fx: solWork([
+          { note: '代入 x = 4', m: ['16 − 12 − 4 = 0'] },
+          { t: '等於 0，4 是解', c: COL.task },
+        ], { col: 0, of: 2 }) },
+      { parts: ['x = −2 時，值是 ', { box: '6' }], why: '(−2)² − 3 × (−2) − 4 = 4 + 6 − 4 = 6，不是 0，所以 −2 不是解。', hint: '(−2)² = 4，−3 × (−2) = +6。',
+        fx: solWork([
+          { note: '代入 x = −2', m: ['4 + 6 − 4 = 6'] },
+          { t: '不等於 0，−2 不是解', c: COL.task },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['zero', '乘積為 0', (m, D) => {
+    const p = panel(0);
+    ruleBox(p, ['若 A × B = 0，則 A = 0 或 B = 0'], 800, 200, m('rule', .3), { color: AG, w: 1000, size: 52 });
+    line(p, ['(', { t: 'x − 3', fill: VX }, ')(', { t: '2x + 1', fill: VY }, ') = 0'], 800, 400, m('eq', .3), { size: 66, anchor: 'middle' });
+    line(p, [{ t: 'x − 3', fill: VX }, ' = 0'], 520, 530, m('split', .3), { size: 60, anchor: 'middle' });
+    show(word(p, '或', 800, 520, { size: 40, fill: SG, weight: 700 }), m('split', 1), .3);
+    line(p, [{ t: '2x + 1', fill: VY }, ' = 0'], 1080, 530, m('split', 2), { size: 60, anchor: 'middle' });
+    line(p, [{ t: 'x = 3', fill: OK }], 520, 650, m('ans', .3), { size: 60, anchor: 'middle' });
+    line(p, [{ t: ['x = −', F(1, 2)], fill: OK }], 1080, 650, m('ans', 1.5), { size: 60, anchor: 'middle' });
+    show(path(p, 'M520 436V462M1080 436V462', { stroke: COL.dim, 'stroke-width': 3 }, { o: 0 }), m('split', 0), .3);
+  }],
+
+  ['common', '提公因式', (m, D) => {
+    const p = panel(0);
+    line(p, ['3x² − 12x = 0'], 300, 220, m('eq', .3), { size: 64 });
+    line(p, [{ t: '3x', fill: VX }, '(', { t: 'x − 4', fill: VY }, ') = 0'], 300, 340, m('fac', .3), { size: 64 });
+    show(word(p, '提出公因式 3x', 1000, 330, { size: 32, fill: SG, weight: 700, anchor: 'start' }), m('fac', 1), .4);
+    line(p, [{ t: '3x', fill: VX }, ' = 0  或  ', { t: 'x − 4', fill: VY }, ' = 0'], 300, 460, m('ans', .2), { size: 56 });
+    line(p, [{ t: 'x = 0  或  x = 4', fill: OK }], 300, 570, m('ans', 2.5), { size: 60 });
+    show(pill(p, '不可兩邊同除以 x：會漏掉 x = 0', 800, 730, NO, { size: 32 }), m('warn', .5), .5);
+  }],
+
+  ['q3', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-common', prompt: ['用提公因式解方程式，兩個解由小到大填。'],
+    build: blanks([
+      { parts: ['x² + 7x = 0      x = ', { box: '-7' }, ' 或 ', { box: '0' }], why: 'x(x + 7) = 0，所以 x = 0 或 x = −7。', hint: '提出公因式 x。',
+        fx: solWork([
+          { note: '提出公因式 x', m: ['x(x + 7) = 0'] },
+          ['x = 0  或  x + 7 = 0'],
+          { m: ['x = −7  或  x = 0'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['2x² = 10x      x = ', { box: '0' }, ' 或 ', { box: '5' }], why: '先移項：2x² − 10x = 0，2x(x − 5) = 0，所以 x = 0 或 x = 5。', hint: '先把 10x 移到左邊，讓右邊是 0。',
+        fx: solWork([
+          { note: '移項，讓右邊是 0', m: ['2x² − 10x = 0'] },
+          { note: '提出公因式 2x', m: ['2x(x − 5) = 0'] },
+          { m: ['x = 0  或  x = 5'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['move', '先移項再提公因式', (m, D) => {
+    const p = panel(0);
+    line(p, ['(', { t: 'x − 1', fill: VX }, ')(x + 5) = (', { t: 'x − 1', fill: VX }, ')(2x + 3)'], 200, 190, m('eq', .3), { size: 56 });
+    line(p, ['(', { t: 'x − 1', fill: VX }, ')(x + 5) − (', { t: 'x − 1', fill: VX }, ')(2x + 3) = 0'], 200, 300, m('mv', .3), { size: 56 });
+    show(word(p, '移項，右邊變 0', 1280, 290, { size: 30, fill: SG, weight: 700, anchor: 'start' }), m('mv', 1.5), .4);
+    line(p, ['(', { t: 'x − 1', fill: VX }, ')[(x + 5) − (2x + 3)] = 0'], 200, 410, m('fac', .3), { size: 56 });
+    line(p, ['(', { t: 'x − 1', fill: VX }, ')(', { t: '−x + 2', fill: VY }, ') = 0'], 200, 520, m('fac', 3), { size: 56 });
+    line(p, [{ t: 'x = 1  或  x = 2', fill: OK }], 200, 630, m('ans', .3), { size: 60 });
+    show(pill(p, '不可兩邊同除以 (x − 1)：會漏掉 x = 1', 800, 760, NO, { size: 30 }), m('warn', .5), .5);
+  }],
+
+  ['cross', '十字交乘', (m, D) => {
+    const p = panel(0);
+    line(p, ['x² − x − 12 = 0'], 140, 200, m('eq1', .2), { size: 56 });
+    show(word(p, '相乘 −12、相加 −1：−4 和 3', 140, 270, { size: 28, fill: SG, weight: 700, anchor: 'start' }), m('eq1', 3), .4);
+    line(p, ['(', { t: 'x − 4', fill: VX }, ')(', { t: 'x + 3', fill: VY }, ') = 0'], 140, 360, m('a1', .2), { size: 56 });
+    line(p, [{ t: 'x = 4  或  x = −3', fill: OK }], 140, 460, m('a1', 2), { size: 56 });
+    line(p, ['2x² + 5x − 3 = 0'], 880, 200, m('eq2', .2), { size: 56 });
+    // the cross: 2x and x on the left, −1 and 3 on the right
+    const c = G(p, { o: 0 });
+    [['2x', 960, 290], ['x', 960, 360], ['−1', 1160, 290], ['3', 1160, 360]].forEach(([s, x, y]) => M(c, [s], { x, y, size: 40 }));
+    mk('path', { d: 'M995 280L1125 345M995 345L1125 280', stroke: SG, 'stroke-width': 3 }, c);
+    T(c, '2x × 3 + x × (−1) = 5x', { x: 1260, y: 330, size: 26, fill: SG, weight: 700, anchor: 'start' });
+    show(c, m('eq2', 2.5), .5);
+    line(p, ['(', { t: '2x − 1', fill: VX }, ')(', { t: 'x + 3', fill: VY }, ') = 0'], 880, 460, m('eq2', 5), { size: 56 });
+    line(p, [{ t: ['x = ', F(1, 2), '  或  x = −3'], fill: OK }], 880, 570, m('a2', .2), { size: 56 });
+  }],
+
+  ['q4', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-cross', prompt: ['用十字交乘解方程式，兩個解由小到大填。'],
+    build: blanks([
+      { parts: ['x² + 2x − 15 = 0      x = ', { box: '-5' }, ' 或 ', { box: '3' }], why: '(x + 5)(x − 3) = 0，所以 x = −5 或 x = 3。', hint: '找相乘 −15、相加 2 的兩個數。',
+        fx: solWork([
+          { note: '相乘 −15、相加 2：5 和 −3', m: ['(x + 5)(x − 3) = 0'] },
+          { m: ['x = −5  或  x = 3'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['3x² − 7x + 2 = 0      x = ', { box: '1/3' }, ' 或 ', { box: '2' }], why: '(3x − 1)(x − 2) = 0，所以 x = 三分之一 或 x = 2。', hint: '3x² 拆成 3x 和 x，2 拆成 −1 和 −2，交叉相加要得 −7x。',
+        fx: solWork([
+          { note: '十字交乘：3x × (−2) + x × (−1) = −7x', m: ['(3x − 1)(x − 2) = 0'] },
+          { m: ['x = ', F(1, 3), '  或  x = 2'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['formula', '利用乘法公式', (m, D) => {
+    const p = panel(0);
+    line(p, ['9x² − 25 = 0'], 140, 200, m('eq1', .2), { size: 56 });
+    show(word(p, '平方差：(3x)² − 5²', 140, 270, { size: 28, fill: SG, weight: 700, anchor: 'start' }), m('eq1', 2), .4);
+    line(p, ['(', { t: '3x + 5', fill: VX }, ')(', { t: '3x − 5', fill: VY }, ') = 0'], 140, 360, m('eq1', 4), { size: 56 });
+    line(p, [{ t: ['x = −', F(5, 3), '  或  x = ', F(5, 3)], fill: OK }], 140, 480, m('a1', .2), { size: 56 });
+    line(p, ['x² − 8x + 16 = 0'], 880, 200, m('eq2', .2), { size: 56 });
+    show(word(p, '差的平方：(x − 4)²', 880, 270, { size: 28, fill: SG, weight: 700, anchor: 'start' }), m('eq2', 2.5), .4);
+    line(p, ['(', { t: 'x − 4', fill: VX }, ')² = 0'], 880, 360, m('eq2', 4.5), { size: 56 });
+    line(p, ['(', { t: 'x − 4', fill: VX }, ')(', { t: 'x − 4', fill: VX }, ') = 0'], 880, 460, m('a2', .2), { size: 56 });
+    line(p, [{ t: 'x = 4  或  x = 4', fill: OK }], 880, 570, m('a2', 2), { size: 56 });
+  }],
+
+  ['double', '重根', (m, D) => {
+    const p = panel(0);
+    ruleBox(p, ['(x − 4)² = 0'], 800, 230, m('def', .3), { color: VX, caption: '兩個解相同 → 這個解叫做重根', w: 760 });
+    line(p, ['x = 4  或  4'], 460, 470, m('write', .3), { size: 60, anchor: 'middle' });
+    show(word(p, '也可以寫成', 800, 460, { size: 32, fill: COL.dim, weight: 600 }), m('write', 2), .4);
+    show(M(p, ['x = 4'], { x: 1080, y: 470, size: 60, o: 0 }), m('write', 3), .4);
+    show(word(p, '（重根）', 1170, 462, { size: 40, weight: 700, anchor: 'start' }), m('write', 3.4), .4);
+    show(pill(p, '完全平方式 = 0 → 重根', 800, 650, AG, { size: 32 }), m('tip', .5), .5);
+  }],
+
+  ['q5', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-formula', prompt: ['用乘法公式解方程式。'],
+    build: blanks([
+      { parts: ['x² − 49 = 0      x = ', { box: '-7' }, ' 或 ', { box: '7' }], why: '(x + 7)(x − 7) = 0，所以 x = −7 或 x = 7。', hint: '49 = 7²，用平方差。',
+        fx: solWork([
+          { note: '平方差', m: ['(x + 7)(x − 7) = 0'] },
+          { m: ['x = −7  或  x = 7'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['4x² − 12x + 9 = 0      x = ', { box: '3/2' }, '（重根）'], why: '(2x − 3)² = 0，所以 x = 二分之三（重根）。', hint: '4x² = (2x)²，9 = 3²，12x = 2 × 2x × 3。',
+        fx: solWork([
+          { note: '差的平方', m: ['(2x − 3)² = 0'] },
+          { m: ['x = ', F(3, 2), '（重根）'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['general', '先整理成一邊是 0', (m, D) => {
+    const p = panel(0);
+    line(p, ['(x − 2)(x + 3) = 14'], 200, 180, m('eq', .2), { size: 58 });
+    show(word(p, '✗  x − 2 = 14 或 x + 3 = 14：乘積是 14，不是 0', 820, 170, { size: 28, fill: NO, weight: 700, anchor: 'start' }), m('warn', .5), .4);
+    line(p, ['x² + x − 6 = 14'], 200, 290, m('exp', .2), { size: 58 });
+    line(p, ['x² + x − 20 = 0'], 200, 400, m('exp', 3.5), { size: 58 });
+    show(word(p, '展開、移項', 820, 390, { size: 30, fill: SG, weight: 700, anchor: 'start' }), m('exp', 4), .4);
+    line(p, ['(', { t: 'x + 5', fill: VX }, ')(', { t: 'x − 4', fill: VY }, ') = 0'], 200, 510, m('fac', .2), { size: 58 });
+    line(p, [{ t: 'x = −5  或  x = 4', fill: OK }], 200, 620, m('ans', .2), { size: 58 });
+    show(M(p, ['x = 4：(4 − 2)(4 + 3) = 2 × 7 = 14'], { x: 820, y: 620, size: 40, fill: COL.dim, anchor: 'start', o: 0 }), m('chk', .3), .4);
+    show(word(p, '✓', 1520, 612, { size: 40, fill: OK, weight: 700 }), m('chk', 3), .3);
+  }],
+
+  ['known', '已知一根', (m, D) => {
+    const p = panel(0);
+    show(word(p, '已知 x = 2 是方程式的一個根，求 k 和另一個根', 800, 170, { size: 36, weight: 700 }), m('q', .3), .4);
+    line(p, ['x² + ', { t: 'k', fill: SG }, 'x − 10 = 0'], 800, 270, m('q', 2), { size: 60, anchor: 'middle' });
+    line(p, ['2² + 2', { t: 'k', fill: SG }, ' − 10 = 0'], 260, 400, m('sub', .2), { size: 56 });
+    show(word(p, '代入 x = 2', 860, 390, { size: 30, fill: SG, weight: 700, anchor: 'start' }), m('sub', .8), .4);
+    line(p, [{ t: 'k = 3', fill: SG }], 260, 500, m('k', .2), { size: 56 });
+    line(p, ['x² + 3x − 10 = 0'], 260, 610, m('back', .2), { size: 56 });
+    line(p, ['(x + 5)(x − 2) = 0'], 260, 710, m('back', 3), { size: 56 });
+    show(pill(p, '另一個根：−5', 1100, 700, OK, { size: 34 }), m('ans', .3), .5);
+  }],
+
+  ['q6', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-known', prompt: ['x = 3 是 x² − kx + 6 = 0 的一個根。'],
+    build: blanks([
+      { parts: ['k = ', { box: '5' }], why: '代入 x = 3：9 − 3k + 6 = 0，3k = 15，k = 5。', hint: '把 x = 3 代入，得到 k 的一次方程式。',
+        fx: solWork([
+          { note: '代入 x = 3', m: ['9 − 3k + 6 = 0'] },
+          { m: ['k = 5'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['另一個根是 ', { box: '2' }], why: 'x² − 5x + 6 = 0，(x − 2)(x − 3) = 0，另一個根是 2。', hint: '先求出 k，再因式分解。',
+        fx: solWork([
+          { note: 'k = 5 代回', m: ['x² − 5x + 6 = 0'] },
+          ['(x − 2)(x − 3) = 0'],
+          { m: ['x = 2'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['可整理成 ax² + bx + c = 0（a ≠ 0）；使等號成立的數是解（根）', 'w1', ['x² − 5x + 6 = 0'], SG],
+      ['一邊是 0，再因式分解：A × B = 0 → A = 0 或 B = 0', 'w2', ['(x − 3)(2x + 1) = 0'], AG],
+      ['提公因式、十字交乘、乘法公式；解相同是重根；不可同除以含 x 的式子', 'w3', ['(x − 4)² = 0 → x = 4（重根）'], OK],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 32, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-solve', prompt: ['解方程式，兩個解由小到大填。'],
+    build: blanks([
+      { parts: ['(x + 1)(x − 3) = 5      x = ', { box: '-2' }, ' 或 ', { box: '4' }], why: '展開移項：x² − 2x − 8 = 0，(x + 2)(x − 4) = 0，x = −2 或 4。', hint: '右邊不是 0，先展開、移項。',
+        fx: solWork([
+          { note: '展開、移項', m: ['x² − 2x − 8 = 0'] },
+          ['(x + 2)(x − 4) = 0'],
+          { m: ['x = −2  或  x = 4'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['6x² + x − 2 = 0      x = ', { box: '-2/3' }, ' 或 ', { box: '1/2' }], why: '(3x + 2)(2x − 1) = 0，x = 負三分之二 或 二分之一。', hint: '6x² 拆成 3x 和 2x，−2 拆成 2 和 −1。',
+        fx: solWork([
+          { note: '十字交乘：3x × (−1) + 2x × 2 = x', m: ['(3x + 2)(2x − 1) = 0'] },
+          { m: ['x = −', F(2, 3), '  或  x = ', F(1, 2)], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 2 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-age', prompt: ['小安今年 x 歲，今年的年齡乘以 6 年前的年齡等於 40。小安今年幾歲？'],
+    build: choice([
+      ['10 歲'],
+      ['4 歲'],
+      ['10 歲或 −4 歲'],
+      ['−4 歲'],
+    ], 0, 'x(x − 6) = 40，x² − 6x − 40 = 0，(x − 10)(x + 4) = 0，x = 10 或 −4；年齡不能是負數，所以是 10 歲。', [
+      null,
+      '代入 4：4 × (−2) = −8，不是 40。',
+      '年齡不能是負數，−4 不合，要捨去。',
+      '年齡不能是負數。',
+    ], solWork([
+      { note: '展開、移項', m: ['x² − 6x − 40 = 0'] },
+      ['(x − 10)(x + 4) = 0'],
+      ['x = 10  或  x = −4'],
+      { t: '年齡不能是負數，−4 不合', c: COL.task },
+      { m: ['x = 10'], ok: true },
+    ])),
+  }], done, '本節練習 · 第 2 組，共 2 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

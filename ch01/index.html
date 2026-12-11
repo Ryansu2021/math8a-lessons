@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-1 乘法公式 — 國中數學八上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261211a"></script>
+<script src="../meis.js?v=20261211a"></script>
+<link rel="stylesheet" href="../practice.css?v=20261211a">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 1-1 乘法公式. Beat table and decisions: books/math8a/chapters/ch01.md.
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 1, title: '1-1 乘法公式', minutes: 7, language: 'zh-TW', next: '../ch02/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '八年級上學期 · 第 1 章', chapterComplete: '1-1 完成' });
+
+const VX = '#6b46c1';    // a, a²: the first term
+const VY = '#1f6fc5';    // b, b²: the second term
+const AG = '#c0397a';    // the cross term ab, 2ab
+const CT = '#137a73';    // constant terms
+const SG = COL.task;     // questions, the thing to watch
+const OK = '#2f8a4a';    // answers
+const NO = '#d14b2b';    // wrong
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// one line of maths, each token its own colour: items 'text' | { t, fill } (t may be parts, e.g. ['a', E(2)])
+const row = (p, items, x, y, size = 60, anchor = 'start') => tokens(p, items, { x, y, size, anchor, o: 0 });
+const sq2 = (s, fill) => ({ t: [s, E(2)], fill });
+// a filled rectangle with a label in the middle, hidden; pops in later
+function piece(p, x, y, w, h, color, label, { size = 40, op = .16 } = {}) {
+  const g = G(p, { o: 0 });
+  mk('rect', { x, y, width: w, height: h, fill: color, 'fill-opacity': op, stroke: color, 'stroke-width': 3 }, g);
+  if (label) M(g, label, { x: x + w / 2, y: y + h / 2 + size * .32, size, fill: color });
+  return g;
+}
+// a length label beside a side: horizontal (above) or vertical (to the left)
+function side(p, x1, y1, x2, y2, parts, color, { size = 36, off = 28 } = {}) {
+  const g = G(p, { o: 0 });
+  const hz = y1 === y2;
+  mk('path', { d: hz ? `M${x1 + 4} ${y1 - off + 12}V${y1 - off}H${x2 - 4}V${y1 - off + 12}` : `M${x1 - off + 12} ${y1 + 4}H${x1 - off}V${y2 - 4}H${x1 - off + 12}`, stroke: color, 'stroke-width': 2.5, fill: 'none' }, g);
+  M(g, parts, hz ? { x: (x1 + x2) / 2, y: y1 - off - 12, size, fill: color } : { x: x1 - off - 14, y: (y1 + y2) / 2 + size * .3, size, fill: color, anchor: 'end' });
+  return g;
+}
+// a rounded frame around tokens i..j of a row
+function frame(p, r, i, j, color, pad = 10) {
+  const l = r[i]._px - r[i]._w / 2 - pad, rr = r[j]._px + r[j]._w / 2 + pad;
+  const g = G(p, { o: 0 });
+  mk('rect', { x: l, y: r.y - r.size * .95, width: rr - l, height: r.size * 1.35, rx: 14, fill: 'none', stroke: color, 'stroke-width': 3 }, g);
+  return g;
+}
+// the three formulas as token rows
+const SUM = [{ t: '(' }, { t: 'a', fill: VX }, ' + ', { t: 'b', fill: VY }, { t: [')', E(2)] }, ' = ', sq2('a', VX), ' + ', { t: '2ab', fill: AG }, ' + ', sq2('b', VY)];
+const DIF = [{ t: '(' }, { t: 'a', fill: VX }, ' − ', { t: 'b', fill: VY }, { t: [')', E(2)] }, ' = ', sq2('a', VX), ' − ', { t: '2ab', fill: AG }, ' + ', sq2('b', VY)];
+const DSQ = ['(', { t: 'a', fill: VX }, ' + ', { t: 'b', fill: VY }, ')(', { t: 'a', fill: VX }, ' − ', { t: 'b', fill: VY }, ') = ', sq2('a', VX), ' − ', sq2('b', VY)];
+// a formula in a white box with its name under it, at (cx, y)
+function formula(p, items, name, cx, y, color, t0, { size = 52, w = 700 } = {}) {
+  const g = G(p, { o: 0, y: 14 });
+  mk('rect', { x: cx - w / 2, y: y - 74, width: w, height: 156, rx: 22, fill: '#fff', stroke: color, 'stroke-width': 3 }, g);
+  tokens(g, items, { x: cx, y: y + 4, size, anchor: 'middle' });
+  T(g, name, { x: cx, y: y + 60, size: 30, weight: 700, fill: color, anchor: 'middle' });
+  tw(g, { o: 1, y: 0 }, t0, .6, out);
+  return g;
+}
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '1-1 乘法公式', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '八年級上學期 · 第 1 章', 800, 250, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '1-1 乘法公式', 800, 360, { size: 90, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const q = M(scene, ['102 × 102 = ?'], { x: 800, y: 560, size: 84, fill: SG, o: 0 });
+    show(q, m('q', .3), .5);
+    const h = word(scene, '能不能心算？', 800, 650, { size: 36, fill: COL.dim });
+    show(h, m('q', 1.5), .4);
+    [g, q, h].forEach(e => hide(e, D - .7, .6));
+  }],
+
+  ['dist', '分配律', (m, D) => {
+    const p = panel(0);
+    const x0 = 180, y0 = 170, A = 230, B = 140, C = 150, Dd = 110;
+    const box = path(p, `M${x0} ${y0}h${A + B}v${C + Dd}h${-A - B}Z`, { stroke: COL.chalk, 'stroke-width': 3 }, { o: 0 });
+    show(box, m('rect', .1), .4);
+    [[x0, y0, A, 0, ['a'], VX], [x0 + A, y0, B, 0, ['b'], VY]].forEach(([x, y, w, _, l, c]) => show(side(p, x, y, x + w, y, l, c), m('rect', .8), .4));
+    [[x0, y0, C, ['c']], [x0, y0 + C, Dd, ['d']]].forEach(([x, y, h, l]) => show(side(p, x, y, x, y + h, l, CT), m('rect', 1.6), .4));
+    const P4 = [[x0, y0, A, C, ['ac'], VX], [x0 + A, y0, B, C, ['bc'], VY], [x0, y0 + C, A, Dd, ['ad'], VX], [x0 + A, y0 + C, B, Dd, ['bd'], VY]];
+    P4.forEach(([x, y, w, h, l, c], i) => pop(piece(p, x, y, w, h, c, l, { size: 36 }), m('four', 1.2 + i * .6)));
+    show(M(p, ['(a + b)(c + d)'], { x: 1100, y: 260, size: 56, o: 0 }), m('four', 4), .4);
+    show(M(p, ['= ac + ad + bc + bd'], { x: 1100, y: 350, size: 56, o: 0 }), m('four', 5.2), .4);
+    const r1 = row(p, ['(', { t: '2x', fill: VX }, ' + ', { t: '3', fill: CT }, ')(', { t: 'x', fill: VX }, ' + ', { t: '4', fill: CT }, ')', ' = ',
+      { t: ['2x', E(2)], fill: VX }, ' + ', { t: '8x', fill: AG }, ' + ', { t: '3x', fill: AG }, ' + ', { t: '12', fill: CT }], 800, 580, 56, 'middle');
+    showAll(r1.slice(0, 9), m('ex', .3), .08);
+    showAll(r1.slice(9), m('ex', 3), .35);
+    const r2 = row(p, ['= ', { t: ['2x', E(2)], fill: VX }, ' + ', { t: '11x', fill: AG }, ' + ', { t: '12', fill: CT }], r1[9]._px - r1[9]._w / 2, 700, 56, 'start');
+    showAll(r2, m('sum', 4.5), .2);
+    show(frame(p, r1, 12, 14, AG, 6), m('sum', 3), .4);
+    show(word(p, '合併同類項', r1[13]._px, 790, { size: 28, fill: AG, weight: 700 }), m('sum', 3.4), .4);
+  }],
+
+  ['q1', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-dist', prompt: ['用分配律展開，填入係數與常數項。'],
+    build: blanks([
+      { parts: ['(x + 2)(x + 6) = x', E(2), ' + ', { box: '8' }, 'x + ', { box: '12' }], why: 'x · x + 6x + 2x + 12 = x² + 8x + 12。', hint: '前項乘前項、前項乘後項、後項乘前項、後項乘後項。',
+        fx: solWork([
+          { note: '四項分別相乘', m: ['x · x + x · 6 + 2 · x + 2 · 6'] },
+          ['= x', E(2), ' + 6x + 2x + 12'],
+          { note: '合併同類項', m: ['= x', E(2), ' + 8x + 12'], ok: true },
+        ]) },
+    ]),
+  }], done) }],
+
+  ['sumSq', '和的平方公式', (m, D) => {
+    const p = panel(0);
+    const x0 = 200, y0 = 190, A = 280, B = 130;
+    const out1 = path(p, `M${x0} ${y0}h${A + B}v${A + B}h${-A - B}Z`, { stroke: COL.chalk, 'stroke-width': 3 }, { o: 0 });
+    show(out1, m('sq', .2), .4);
+    show(side(p, x0, y0, x0 + A, y0, ['a'], VX), m('sq', .8), .4);
+    show(side(p, x0 + A, y0, x0 + A + B, y0, ['b'], VY), m('sq', .8), .4);
+    show(side(p, x0, y0, x0, y0 + A, ['a'], VX), m('sq', 1.2), .4);
+    show(side(p, x0, y0 + A, x0, y0 + A + B, ['b'], VY), m('sq', 1.2), .4);
+    pop(piece(p, x0, y0, A, A, VX, ['a', E(2)], { size: 52 }), m('a2', .3));
+    pop(piece(p, x0 + A, y0, B, A, AG, ['ab']), m('ab', .3));
+    pop(piece(p, x0, y0 + A, A, B, AG, ['ab']), m('ab', 1.2));
+    pop(piece(p, x0 + A, y0 + A, B, B, VY, ['b', E(2)]), m('b2', .3));
+    const r = row(p, SUM, 1110, 330, 54, 'middle');
+    showAll(r.slice(0, 5), m('sq', 1.8), .1);
+    showAll(r.slice(5), m('rule', .3), .3);
+    show(frame(p, r, 8, 8, AG, 6), m('rule', 3.4), .4);
+    show(word(p, '兩塊 ab', r[8]._px, 420, { size: 28, fill: AG, weight: 700 }), m('rule', 3.6), .4);
+    show(pill(p, '和的平方公式', 1110, 560, VX), m('rule', 4.2), .5);
+  }],
+
+  ['sumNum', '用公式速算', (m, D) => {
+    const p = panel(0);
+    show(M(p, ['102', E(2), ' = (100 + 2)', E(2)], { x: 380, y: 260, size: 64, anchor: 'start', o: 0 }), m('split', .2), .5);
+    const r = row(p, ['= ', { t: ['100', E(2)], fill: VX }, ' + ', { t: '2 × 100 × 2', fill: AG }, ' + ', { t: ['2', E(2)], fill: VY }], 480, 390, 64);
+    showAll(r, m('apply', .2), .25);
+    const r2 = row(p, ['= ', { t: '10000', fill: VX }, ' + ', { t: '400', fill: AG }, ' + ', { t: '4', fill: VY }], 480, 520, 64);
+    showAll(r2, m('apply', 2.5), .3);
+    const a = row(p, ['= ', { t: '10404', fill: OK }], 480, 650, 72);
+    showAll(a, m('ans', .2), .3);
+    show(frame(p, a, 1, 1, OK, 8), m('ans', .9), .4);
+  }],
+
+  ['q2', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-sum', prompt: ['用和的平方公式計算。'],
+    build: blanks([
+      { parts: ['103', E(2), ' = ', { box: '10609' }], why: '(100 + 3)² = 10000 + 600 + 9 = 10609。', hint: '把 103 看成 100 + 3。',
+        fx: solWork([
+          ['103', E(2), ' = (100 + 3)', E(2)],
+          ['= 100', E(2), ' + 2 × 100 × 3 + 3', E(2)],
+          ['= 10000 + 600 + 9'],
+          { m: ['= 10609'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(x + 5)', E(2), ' = x', E(2), ' + ', { box: '10' }, 'x + ', { box: '25' }], why: 'x² + 2 · x · 5 + 5² = x² + 10x + 25。', hint: '中間項是 2 · x · 5。',
+        fx: solWork([
+          ['(x + 5)', E(2), ' = x', E(2), ' + 2 · x · 5 + 5', E(2)],
+          { m: ['= x', E(2), ' + 10x + 25'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['diffSq', '差的平方公式', (m, D) => {
+    const p = panel(0);
+    // algebra on the right
+    const a1 = M(p, ['(a − b)(a − b)'], { x: 880, y: 230, size: 52, anchor: 'start', o: 0 });
+    show(a1, m('alg', .2), .4);
+    const a2 = row(p, ['= ', sq2('a', VX), ' − ', { t: 'ab', fill: AG }, ' − ', { t: 'ab', fill: AG }, ' + ', sq2('b', VY)], 880, 320, 52);
+    showAll(a2, m('alg', 1.5), .25);
+    // the picture on the left
+    const x0 = 200, y0 = 200, A = 380, B = 120, R = A - B;
+    pop(piece(p, x0, y0, A, A, VX, null, { op: .1 }), m('pic', .3));
+    show(side(p, x0, y0, x0 + A, y0, ['a'], VX), m('pic', .8), .4);
+    show(side(p, x0, y0, x0, y0 + A, ['a'], VX), m('pic', .8), .4);
+    const aL = M(p, ['a', E(2)], { x: x0 + R / 2, y: y0 + R / 2 + 12, size: 44, fill: VX, o: 0 });
+    show(aL, m('pic', 1.2), .4);
+    hide(aL, m('back', 5.6), .4);
+    pop(piece(p, x0 + R, y0, B, A, AG, ['− ab'], { size: 32, op: .22 }), m('strip', .3));
+    pop(piece(p, x0, y0 + R, A, B, AG, ['− ab'], { size: 32, op: .22 }), m('strip', 2));
+    const bb = piece(p, x0 + R, y0 + R, B, B, VY, ['+ b', E(2)], { size: 30, op: .35 });
+    pop(bb, m('back', 2.5));
+    show(side(p, x0 + R, y0 + A, x0 + A, y0 + A, ['b'], VY, { off: -50 }), m('strip', .8), .4);
+    const tl = piece(p, x0, y0, R, R, VX, ['(a − b)', E(2)], { size: 40, op: .22 });
+    pop(tl, m('back', 6));
+    show(word(p, 'b² 被減了兩次，加回一次', 1180, 440, { size: 30, fill: VY, weight: 700 }), m('back', 1.5), .4);
+    formula(p, DIF, '差的平方公式', 1160, 640, VX, m('rule', .2), { size: 50, w: 640 });
+  }],
+
+  ['diffNum', '用公式速算', (m, D) => {
+    const p = panel(0);
+    show(M(p, ['98', E(2), ' = (100 − 2)', E(2)], { x: 380, y: 260, size: 64, anchor: 'start', o: 0 }), m('split', .1), .5);
+    const r = row(p, ['= ', { t: '10000', fill: VX }, ' − ', { t: '400', fill: AG }, ' + ', { t: '4', fill: VY }], 480, 400, 64);
+    showAll(r, m('split', 1.6), .4);
+    const a = row(p, ['= ', { t: '9604', fill: OK }], 480, 540, 72);
+    showAll(a, m('ans', .2), .3);
+    show(frame(p, a, 1, 1, OK, 8), m('ans', .9), .4);
+  }],
+
+  ['q3', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-diff', prompt: ['用差的平方公式計算。'],
+    build: blanks([
+      { parts: ['99', E(2), ' = ', { box: '9801' }], why: '(100 − 1)² = 10000 − 200 + 1 = 9801。', hint: '把 99 看成 100 − 1。',
+        fx: solWork([
+          ['99', E(2), ' = (100 − 1)', E(2)],
+          ['= 100', E(2), ' − 2 × 100 × 1 + 1', E(2)],
+          ['= 10000 − 200 + 1'],
+          { m: ['= 9801'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(2x − 3)', E(2), ' = 4x', E(2), ' − ', { box: '12' }, 'x + ', { box: '9' }], why: '(2x)² − 2 · 2x · 3 + 3² = 4x² − 12x + 9。', hint: '中間項是 2 · 2x · 3。',
+        fx: solWork([
+          ['(2x − 3)', E(2), ' = (2x)', E(2), ' − 2 · 2x · 3 + 3', E(2)],
+          { m: ['= 4x', E(2), ' − 12x + 9'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['dsq', '平方差公式', (m, D) => {
+    const p = panel(0);
+    const a1 = M(p, ['(a + b)(a − b)'], { x: 960, y: 220, size: 52, anchor: 'start', o: 0 });
+    show(a1, m('alg', .2), .4);
+    const a2 = row(p, ['= ', sq2('a', VX), ' − ', { t: 'ab', fill: AG }, ' + ', { t: 'ab', fill: AG }, ' − ', sq2('b', VY)], 960, 310, 52);
+    showAll(a2, m('alg', 1.4), .2);
+    const cross = path(p, `M${a2[2]._px - 20} 330L${a2[5]._px + a2[5]._w / 2 + 6} 270`, { stroke: NO, 'stroke-width': 4 }, { d: 0 });
+    draw(cross, m('alg', 4.5), .5);
+    const x0 = 150, y0 = 220, A = 360, B = 130, R = A - B;
+    const top = piece(p, x0, y0, A, R, VX, null, { op: .16 });
+    pop(top, m('cut', .2));
+    const strip = G(p, { x: x0, y: y0 + R });
+    const sIn = piece(strip, 0, 0, R, B, VX, null, { op: .3 });
+    pop(sIn, m('cut', .2));
+    const hole = path(p, `M${x0 + R} ${y0 + R}h${B}v${B}h${-B}Z`, { stroke: VY, 'stroke-width': 2.5, 'stroke-dasharray': '8 8' }, { o: 0 });
+    show(hole, m('cut', 1.5), .4);
+    const hl = M(p, ['b', E(2)], { x: x0 + R + B / 2, y: y0 + R + B / 2 + 12, size: 36, fill: VY, o: 0 });
+    show(hl, m('cut', 1.5), .4);
+    const s1 = side(p, x0, y0, x0 + A, y0, ['a'], VX), s2 = side(p, x0, y0, x0, y0 + A, ['a'], VX);
+    show(s1, m('cut', .8), .4); show(s2, m('cut', .8), .4);
+    // the strip turns and goes to the right
+    tw(strip, { x: x0 + A + B, y: y0, r: 90 }, m('move', 1.2), 1.4);
+    [hole, hl, s1, s2].forEach(e => hide(e, m('move', .8), .4));
+    show(side(p, x0, y0, x0 + A + B, y0, ['a + b'], VX), m('move', 3), .4);
+    show(side(p, x0, y0, x0, y0 + R, ['a − b'], VY), m('move', 3.3), .4);
+    formula(p, DSQ, '平方差公式', 1150, 620, VX, m('rule', .2), { size: 48, w: 680 });
+  }],
+
+  ['dsqNum', '用公式速算', (m, D) => {
+    const p = panel(0);
+    show(M(p, ['99 × 101 = (100 − 1)(100 + 1)'], { x: 300, y: 300, size: 64, anchor: 'start', o: 0 }), m('see', .3), .5);
+    const r = row(p, ['= ', { t: ['100', E(2)], fill: VX }, ' − ', { t: ['1', E(2)], fill: VY }], 640, 430, 64);
+    showAll(r, m('see', 2.8), .3);
+    const a = row(p, ['= 10000 − 1 = ', { t: '9999', fill: OK }], 640, 560, 64);
+    showAll(a, m('ans', .2), .4);
+    show(frame(p, a, 1, 1, OK, 8), m('ans', 1.2), .4);
+  }],
+
+  ['q4', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-dsq', prompt: ['用平方差公式計算。'],
+    build: blanks([
+      { parts: ['52 × 48 = ', { box: '2496' }], why: '(50 + 2)(50 − 2) = 2500 − 4 = 2496。', hint: '52 和 48 都離 50 差 2。',
+        fx: solWork([
+          ['52 × 48 = (50 + 2)(50 − 2)'],
+          ['= 50', E(2), ' − 2', E(2)],
+          { m: ['= 2500 − 4 = 2496'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(x + 7)(x − 7) = x', E(2), ' − ', { box: '49' }], why: 'x² − 7² = x² − 49。', hint: '平方差：a² − b²。',
+        fx: solWork([
+          ['(x + 7)(x − 7) = x', E(2), ' − 7', E(2)],
+          { m: ['= x', E(2), ' − 49'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['mistake', '常見的錯誤', (m, D) => {
+    const p = panel(0);
+    show(M(p, ['(3 + 4)', E(2), ' = 7', E(2), ' = 49'], { x: 800, y: 260, size: 68, o: 0 }), m('ex', .3), .5);
+    show(M(p, ['3', E(2), ' + 4', E(2), ' = 9 + 16 = 25'], { x: 800, y: 390, size: 68, o: 0 }), m('wrong', .3), .5);
+    show(word(p, '不一樣！', 1330, 380, { size: 40, fill: NO, weight: 700 }), m('wrong', 2.5), .4);
+    const g = row(p, ['49 − 25 = 24 = ', { t: '2 × 3 × 4', fill: AG }], 800, 530, 60, 'middle');
+    showAll(g, m('gap', .3), .4);
+    const w = row(p, [{ t: ['(a + b)', E(2)] }, ' ≠ ', sq2('a', VX), ' + ', sq2('b', VY)], 800, 690, 64, 'middle');
+    showAll(w, m('gap', 6), .3);
+    show(word(p, '別漏了 2ab', 800, 790, { size: 34, fill: AG, weight: 700 }), m('gap', 7.5), .4);
+  }],
+
+  ['q5', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-which', prompt: ['下面哪一個式子是正確的？'],
+    build: choice([
+      [$m('(x + 3)', E(2), ' = x', E(2), ' + 9')],
+      [$m('(x − 4)', E(2), ' = x', E(2), ' − 8x + 16')],
+      [$m('(x + 5)(x − 5) = x', E(2), ' + 25')],
+      [$m('(x − 1)', E(2), ' = x', E(2), ' − 2x − 1')],
+    ], 1, '差的平方：(x − 4)² = x² − 2 · x · 4 + 4² = x² − 8x + 16。', [
+      '漏了中間項：(x + 3)² = x² + 6x + 9。',
+      null,
+      '平方差是相減：(x + 5)(x − 5) = x² − 25。',
+      '最後一項是 (−1)² = 1：(x − 1)² = x² − 2x + 1。',
+    ]),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['和的平方公式', 'w1', SUM, VX],
+      ['差的平方公式', 'w2', DIF, AG],
+      ['平方差公式', 'w3', DSQ, VY],
+    ];
+    items.forEach(([str, mark, f, color], i) => {
+      const g = G(p, { x: -16, y: 200 + i * 200, o: 0 });
+      mk('circle', { cx: 240, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 240, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 290, size: 34, weight: 700, fill: color });
+      tokens(g, f, { x: 290, y: 80, size: 52 });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-quick', prompt: ['用乘法公式速算。'],
+    build: blanks([
+      { parts: ['201', E(2), ' = ', { box: '40401' }], why: '(200 + 1)² = 40000 + 400 + 1 = 40401。', hint: '把 201 看成 200 + 1。',
+        fx: solWork([
+          ['201', E(2), ' = (200 + 1)', E(2)],
+          ['= 40000 + 400 + 1'],
+          { m: ['= 40401'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['1999 × 2001 = ', { box: '3999999' }], why: '(2000 − 1)(2000 + 1) = 2000² − 1 = 4000000 − 1 = 3999999。', hint: '兩個數都離 2000 差 1。',
+        fx: solWork([
+          ['(2000 − 1)(2000 + 1)'],
+          ['= 2000', E(2), ' − 1', E(2)],
+          { m: ['= 3999999'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 2 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-expand', prompt: ['展開下面的式子。'],
+    build: blanks([
+      { parts: ['(3x + 2)', E(2), ' = ', { box: '9' }, 'x', E(2), ' + ', { box: '12' }, 'x + ', { box: '4' }], why: '(3x)² + 2 · 3x · 2 + 2² = 9x² + 12x + 4。', hint: '(3x)² = 9x²，中間項 2 · 3x · 2。',
+        fx: solWork([
+          ['(3x)', E(2), ' + 2 · 3x · 2 + 2', E(2)],
+          { m: ['= 9x', E(2), ' + 12x + 4'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(2x + 5)(2x − 5) = ', { box: '4' }, 'x', E(2), ' − ', { box: '25' }], why: '(2x)² − 5² = 4x² − 25。', hint: '平方差：(2x)² − 5²。',
+        fx: solWork([
+          ['(2x)', E(2), ' − 5', E(2)],
+          { m: ['= 4x', E(2), ' − 25'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 2 組，共 2 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

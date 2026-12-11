@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-3 多項式的乘除運算 — 國中數學八上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261211a"></script>
+<script src="../meis.js?v=20261211a"></script>
+<link rel="stylesheet" href="../practice.css?v=20261211a">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 1-3 多項式的乘除運算. Beat table and decisions: books/math8a/chapters/ch03.md.
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 3, title: '1-3 多項式的乘除運算', minutes: 9, language: 'zh-TW', next: '../ch04/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '八年級上學期 · 第 1 章', chapterComplete: '1-3 完成' });
+
+const VX = '#6b46c1';    // x terms, the quotient
+const VY = '#1f6fc5';    // the second factor's terms
+const CT = '#137a73';    // constants
+const AG = '#c0397a';    // the term to stress: the cross term, the product row being taken away
+const SG = COL.task;     // the step to watch, the divisor
+const OK = '#2f8a4a';    // answers, the remainder
+
+/* ---------- chapter drawing helpers ---------- */
+// 'x^2 + 5x' -> ['x', E(2), ' + 5x']: the book writes powers as raised exponents
+const PX = s => String(s).split(/\^(\d)/).map((t, i) => i % 2 ? E(t) : t).filter(t => t !== '');
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const at = (e, t, d = .4) => { show(e, t, t > 0 ? d : .01); return e; };
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+const mx = (p, s, x, y, { size = 60, fill = COL.chalk, anchor = 'middle' } = {}) => M(p, PX(s), { x, y, size, fill, anchor, o: 0 });
+// one line of maths, each token its own colour: items 'x^2' | { t: 'x^2', fill }; hidden until shown
+const row = (p, items, x, y, size = 64, anchor = 'middle') =>
+  tokens(p, items.map(it => typeof it === 'string' ? PX(it) : { t: PX(it.t), fill: it.fill }), { x, y, size, anchor, o: 0 });
+// an arc over (up) or under a row, from token a to token b, drawn in at t
+const arc = (p, r, a, b, up, color, t, hgt = 60) => {
+  const y = r.y + (up ? -r.size * .9 : r.size * .3);
+  draw(path(p, `M${r[a]._px} ${y}Q${(r[a]._px + r[b]._px) / 2} ${y + (up ? -hgt : hgt)} ${r[b]._px} ${y}`,
+    { stroke: color, 'stroke-width': 3, fill: 'none' }, { d: 0 }), t, .6);
+};
+// A table of columns by degree (highest first), each term right-aligned in its column.
+function cols(x0, cw) { return k => x0 + (k + 1) * cw; }
+const cell = (p, R, k, s, y, t, { size = 50, fill = COL.chalk } = {}) => at(M(p, PX(s), { x: R(k), y, size, fill, anchor: 'end', o: 0 }), t);
+const rule = (p, x1, x2, y, t) => at(path(p, `M${x1} ${y}H${x2}`, { stroke: COL.chalk, 'stroke-width': 3 }, { o: 0 }), t);
+// Long division in columns. terms: the dividend by degree; stages: { q, prod, diff, down } as [column, term] lists.
+// T: { base, st: [{ q, mul, sub, down }] } — the times each part appears (0 = already there; a missing stage is not drawn).
+function ldiv(p, { div, terms, stages, hl }, T, { x0 = 420, cw = 170, y0 = 200, rh = 72, size = 50 } = {}) {
+  const R = cols(x0, cw), Y = r => y0 + r * rh, n = terms.length;
+  at(M(p, PX(div), { x: x0 - 36, y: Y(1), size, anchor: 'end', fill: SG, o: 0 }), T.base);
+  at(path(p, `M${x0 - 26} ${Y(1) + 18}Q${x0 - 2} ${Y(1) - 14} ${x0 - 16} ${Y(1) - size + 2}H${R(n - 1) + 16}`,
+    { stroke: COL.chalk, 'stroke-width': 3, fill: 'none' }, { o: 0 }), T.base);
+  terms.forEach((s, k) => cell(p, R, k, s, Y(1), T.base, { size, fill: k === hl ? SG : COL.chalk }));
+  stages.forEach((st, i) => {
+    const t = T.st[i]; if (!t) return;
+    const r = 2 + 2 * i, last = i === stages.length - 1;
+    st.q.forEach(([k, s]) => cell(p, R, k, s, Y(0), t.q, { size, fill: VX }));
+    st.prod.forEach(([k, s]) => cell(p, R, k, s, Y(r), t.mul, { size, fill: AG }));
+    rule(p, R(st.prod[0][0]) - cw + 30, R(st.prod.at(-1)[0]) + 10, Y(r) + 22, t.sub);
+    st.diff.forEach(([k, s]) => cell(p, R, k, s, Y(r + 1), t.sub + .4, { size, fill: last ? OK : COL.chalk }));
+    (st.down || []).forEach(([k, s]) => cell(p, R, k, s, Y(r + 1), t.down, { size, fill: SG }));
+  });
+  return { R, Y };
+}
+// the working beside a long division, one line under another
+const note = (p, s, i, t, { fill = COL.chalk, x = 1250 } = {}) => at(M(p, PX(s), { x, y: 240 + i * 78, size: 42, fill, o: 0 }), t);
+const noteW = (p, s, i, t, { fill = SG, x = 1250 } = {}) => at(word(p, s, x, 228 + i * 78, { size: 32, fill, weight: 700 }), t);
+
+const DIV1 = { div: 'x + 2', terms: ['2x^2', '+ 7x', '+ 8'], stages: [
+  { q: [[1, '2x']], prod: [[0, '2x^2'], [1, '+ 4x']], diff: [[1, '3x']], down: [[2, '+ 8']] },
+  { q: [[2, '+ 3']], prod: [[1, '3x'], [2, '+ 6']], diff: [[2, '2']] },
+] };
+const DIV2 = { div: 'x − 2', terms: ['3x^2', '+ 0x', '− 4'], hl: 1, stages: [
+  { q: [[1, '3x']], prod: [[0, '3x^2'], [1, '− 6x']], diff: [[1, '6x']], down: [[2, '− 4']] },
+  { q: [[2, '+ 6']], prod: [[1, '6x'], [2, '− 12']], diff: [[2, '8']] },
+] };
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '1-3 多項式的乘除運算', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '八年級上學期 · 第 1 章', 800, 250, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '1-3 多項式的乘除運算', 800, 350, { size: 84, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const a = pill(scene, '乘法：分配律、直式', 480, 560, VX, { size: 34 }), b = pill(scene, '除法：直式、商式與餘式', 1120, 560, SG, { size: 34 });
+    show(a, m('mul', .3), .5); show(b, m('div', .3), .5);
+    [g, a, b].forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['mono', '單項式 × 單項式', (m, D) => {
+    const p = panel(0);
+    const r = row(p, [{ t: '3', fill: SG }, { t: 'x', fill: VX }, ' · (', { t: '−4', fill: SG }, { t: 'x^2', fill: VX }, ')'], 800, 240, 76);
+    showAll(r, m('eq', .2), .1);
+    (row(p, ['= (', { t: '3 · (−4)', fill: SG }, ') · (', { t: 'x · x^2', fill: VX }, ')'], 800, 400, 64))
+      .forEach((e, i) => show(e, m(i < 3 ? 'coef' : 'var', .3 + i * .1), .4));
+    at(word(p, '係數相乘', 640, 480, { size: 30, fill: SG, weight: 700 }), m('coef', 1));
+    at(word(p, '文字相乘，指數相加', 1010, 480, { size: 30, fill: VX, weight: 700 }), m('var', 1.5));
+    at(mx(p, '= −12x^3', 800, 620, { size: 84, fill: OK }), m('ans', .3));
+  }],
+
+  ['dist', '單項式 × 多項式', (m, D) => {
+    const p = panel(0);
+    const r = row(p, [{ t: '2x', fill: SG }, '(', { t: '3x', fill: VX }, ' − ', { t: '5', fill: CT }, ')'], 800, 270, 84);
+    showAll(r, m('eq', .2), .1);
+    arc(p, r, 0, 2, true, VX, m('a', .1), 70);
+    arc(p, r, 0, 4, true, CT, m('b', .1), 110);
+    const e = row(p, ['= ', { t: '2x · 3x', fill: VX }, ' + ', { t: '2x · (−5)', fill: CT }], 800, 440, 64);
+    show(e[0], m('a', .5)); show(e[1], m('a', .8)); show(e[2], m('b', .5)); show(e[3], m('b', .8));
+    at(mx(p, '= 6x^2 − 10x', 800, 600, { size: 80, fill: OK }), m('ans', .3));
+    at(pill(p, '分配律：每一項都要乘', 800, 730, SG, { size: 30 }), m('ans', 1.5));
+  }],
+
+  ['q1', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-mono', prompt: ['把係數填進框裡。'],
+    build: blanks([
+      { parts: ['(5x)(−3x', E(2), ') = ', { box: '-15' }, 'x', E(3)], why: '係數 5 × (−3) = −15；x · x² = x³。', hint: '係數相乘，文字相乘時指數相加。',
+        fx: solWork([
+          { note: '係數相乘，文字相乘', m: PX('(5 · (−3)) · (x · x^2)') },
+          { m: PX('= −15x^3'), ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['−2x(4x − 3) = ', { box: '-8' }, 'x', E(2), ' + ', { box: '6' }, 'x'], why: '−2x · 4x = −8x²，−2x · (−3) = 6x。', hint: '用分配律，−2x 要乘括號裡的每一項，注意負負得正。',
+        fx: solWork([
+          { note: '分配律', m: PX('−2x · 4x + (−2x) · (−3)') },
+          { m: PX('= −8x^2 + 6x'), ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['poly', '多項式 × 多項式', (m, D) => {
+    const p = panel(0);
+    const r = row(p, ['(', { t: 'x', fill: VX }, ' + ', { t: '4', fill: CT }, ')(', { t: '2x', fill: VY }, ' − ', { t: '3', fill: VY }, ')'], 800, 250, 80);
+    showAll(r, m('eq', .2), .1);
+    arc(p, r, 1, 5, true, VX, m('a', .2), 60); arc(p, r, 1, 7, true, VX, m('a', .8), 100);
+    arc(p, r, 3, 5, false, CT, m('b', .2), 50); arc(p, r, 3, 7, false, CT, m('b', .8), 90);
+    (row(p, ['= ', { t: 'x · 2x', fill: VX }, ' + ', { t: 'x · (−3)', fill: VX }, ' + ', { t: '4 · 2x', fill: CT }, ' + ', { t: '4 · (−3)', fill: CT }], 800, 460, 54))
+      .forEach((e, i) => show(e, m('exp', .2 + i * .35), .4));
+    at(mx(p, '= 2x^2 − 3x + 8x − 12', 800, 570, { size: 58 }), m('ans', .1));
+    at(mx(p, '= 2x^2 + 5x − 12', 800, 690, { size: 76, fill: OK }), m('ans', 2));
+  }],
+
+  ['vert', '直式乘法', (m, D) => {
+    const p = panel(0), R = cols(330, 170), y = [190, 265, 370, 445, 560];
+    ['x^2', '− 2x', '+ 3'].forEach((s, k) => cell(p, R, k + 1, s, y[0], m('set', .2 + k * .15), { fill: VX }));
+    at(word(p, '×)', R(1) - 120, y[1] - 4, { size: 44 }), m('set', 1.2));
+    ['x', '+ 2'].forEach((s, k) => cell(p, R, k + 2, s, y[1], m('set', 1.4 + k * .15), { fill: VY }));
+    rule(p, R(0) - 140, R(3) + 10, y[1] + 26, m('set', 2));
+    ['2x^2', '− 4x', '+ 6'].forEach((s, k) => cell(p, R, k + 1, s, y[2], m('r1', .3 + k * .3)));
+    at(word(p, '← 乘以 2', R(3) + 40, y[2] - 6, { size: 30, fill: SG, weight: 700, anchor: 'start' }), m('r1', .3));
+    ['x^3', '− 2x^2', '+ 3x'].forEach((s, k) => cell(p, R, k, s, y[3], m('r2', .3 + k * .3)));
+    at(word(p, '← 乘以 x，往左一格', R(3) + 40, y[3] - 6, { size: 30, fill: SG, weight: 700, anchor: 'start' }), m('r2', .3));
+    rule(p, R(0) - 140, R(3) + 10, y[3] + 26, m('sum', .1));
+    ['x^3', '+ 0x^2', '− x', '+ 6'].forEach((s, k) => cell(p, R, k, s, y[4], m('sum', .4 + k * .3), { fill: k === 1 ? AG : OK }));
+    at(mx(p, '= x^3 − x + 6', R(3) + 40, y[4], { size: 54, fill: OK, anchor: 'start' }), m('sum', 4));
+    at(pill(p, '一次式 × 二次式 → 三次式', 800, 720, VX, { size: 32 }), m('deg', .3));
+  }],
+
+  ['zero', '缺項補 0', (m, D) => {
+    const p = panel(0), R = cols(330, 170), y = [270, 340, 430, 500, 600];
+    at(mx(p, '(2x^2 − 5)(x + 3)', 800, 170, { size: 64 }), m('eq', .2));
+    at(word(p, '沒有 x 項', 1180, 160, { size: 30, fill: SG, weight: 700 }), m('eq', 1.5));
+    ['2x^2', '+ 0x', '− 5'].forEach((s, k) => cell(p, R, k + 1, s, y[0], m('fill', .3 + k * .2), { fill: k === 1 ? SG : VX }));
+    at(word(p, '×)', R(1) - 120, y[1] - 4, { size: 44 }), m('go', .2));
+    ['x', '+ 3'].forEach((s, k) => cell(p, R, k + 2, s, y[1], m('go', .3), { fill: VY }));
+    rule(p, R(0) - 140, R(3) + 10, y[1] + 26, m('go', .5));
+    ['6x^2', '+ 0x', '− 15'].forEach((s, k) => cell(p, R, k + 1, s, y[2], m('go', .8)));
+    ['2x^3', '+ 0x^2', '− 5x'].forEach((s, k) => cell(p, R, k, s, y[3], m('go', 1.4)));
+    rule(p, R(0) - 140, R(3) + 10, y[3] + 26, m('go', 2));
+    ['2x^3', '+ 6x^2', '− 5x', '− 15'].forEach((s, k) => cell(p, R, k, s, y[4], m('go', 2.2 + k * .15), { fill: OK }));
+  }],
+
+  ['q2', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-poly', prompt: ['乘開以後，填入各項的係數。'],
+    build: blanks([
+      { parts: ['(x + 5)(3x − 2) = ', { box: '3' }, 'x', E(2), ' + ', { box: '13' }, 'x + ', { box: '-10' }], why: '3x² − 2x + 15x − 10 = 3x² + 13x − 10。', hint: '每一項乘每一項，共四個乘積，再合併同類項。',
+        fx: solWork([
+          { note: '每一項乘每一項', m: PX('3x^2 − 2x + 15x − 10') },
+          { m: PX('= 3x^2 + 13x − 10'), ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(x − 1)(x', E(2), ' + x + 1) = x', E(3), ' + ', { box: '0' }, 'x', E(2), ' + ', { box: '0' }, 'x + ', { box: '-1' }], why: 'x³ + x² + x − x² − x − 1 = x³ − 1，x² 項與 x 項都抵消，係數是 0。', hint: '先用 x 乘括號，再用 −1 乘括號，看看哪些項會抵消。',
+        fx: solWork([
+          { note: 'x 乘一次，−1 乘一次', m: PX('x^3 + x^2 + x − x^2 − x − 1') },
+          { m: PX('= x^3 − 1'), ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['formula', '乘法公式', (m, D) => {
+    const p = panel(0);
+    at(mx(p, '(a − b)^2 = a^2 − 2ab + b^2', 800, 150, { size: 44, fill: COL.dim }), m('sq', .1));
+    (row(p, ['(', { t: '3x', fill: VX }, ' − ', { t: '2', fill: CT }, ')^2'], 520, 300, 72)).forEach((e, i) => show(e, m('sq', .5 + i * .1), .4));
+    at(word(p, 'a = 3x，b = 2', 520, 380, { size: 30, fill: SG, weight: 700 }), m('sq', 2.5));
+    at(mx(p, '= 9x^2 − 12x + 4', 1100, 300, { size: 66, fill: OK, anchor: 'middle' }), m('sqa', .3));
+    at(mx(p, '(a + b)(a − b) = a^2 − b^2', 800, 500, { size: 44, fill: COL.dim }), m('ds', .1));
+    (row(p, ['(', { t: '2x', fill: VX }, ' + ', { t: '5', fill: CT }, ')(', { t: '2x', fill: VX }, ' − ', { t: '5', fill: CT }, ')'], 520, 640, 64)).forEach((e, i) => show(e, m('ds', .5 + i * .08), .4));
+    at(mx(p, '= 4x^2 − 25', 1100, 640, { size: 66, fill: OK }), m('dsa', .3));
+  }],
+
+  ['q3', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-formula', prompt: ['用乘法公式，填入各項的係數。'],
+    build: blanks([
+      { parts: ['(2x + 3)', E(2), ' = ', { box: '4' }, 'x', E(2), ' + ', { box: '12' }, 'x + ', { box: '9' }], why: '(2x)² + 2 · 2x · 3 + 3² = 4x² + 12x + 9。', hint: '和的平方：a² + 2ab + b²，a = 2x，b = 3。',
+        fx: solWork([
+          { note: 'a = 2x，b = 3', m: PX('(2x)^2 + 2 · 2x · 3 + 3^2') },
+          { m: PX('= 4x^2 + 12x + 9'), ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(5x − 1)(5x + 1) = ', { box: '25' }, 'x', E(2), ' − ', { box: '1' }], why: '平方差：(5x)² − 1² = 25x² − 1。', hint: '平方差：a² − b²，a = 5x，b = 1。',
+        fx: solWork([
+          { note: '平方差，a = 5x，b = 1', m: PX('(5x)^2 − 1^2') },
+          { m: PX('= 25x^2 − 1'), ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['monodiv', '除以單項式', (m, D) => {
+    const p = panel(0);
+    const r = row(p, [{ t: '12', fill: SG }, { t: 'x^3', fill: VX }, ' ÷ (', { t: '−4', fill: SG }, { t: 'x', fill: VX }, ')'], 520, 200, 68);
+    showAll(r, m('eq', .2), .1);
+    (row(p, ['= (', { t: '12 ÷ (−4)', fill: SG }, ') · (', { t: 'x^3 ÷ x', fill: VX }, ')'], 520, 320, 54))
+      .forEach((e, i) => show(e, m(i < 3 ? 'coef' : 'var', .2 + i * .1), .4));
+    at(word(p, '指數相減', 700, 385, { size: 28, fill: VX, weight: 700 }), m('var', 1.5));
+    at(mx(p, '= −3x^2', 1180, 260, { size: 80, fill: OK }), m('ans', .3));
+    at(mx(p, '(8x^2 − 6x) ÷ 2x', 800, 520, { size: 64 }), m('poly', .3));
+    at(mx(p, '= 8x^2 ÷ 2x − 6x ÷ 2x', 800, 610, { size: 54 }), m('poly', 3.5));
+    at(mx(p, '= 4x − 3', 800, 710, { size: 72, fill: OK }), m('pa', .3));
+  }],
+
+  ['names', '被除式、除式、商式、餘式', (m, D) => {
+    const p = panel(0);
+    at(M(p, ['17 ÷ 5 = 3 … 2'], { x: 1250, y: 200, size: 52, o: 0 }), m('num', .2));
+    at(word(p, '商 3，餘 2', 1250, 270, { size: 30, fill: COL.dim, weight: 700 }), m('num', 1.5));
+    at(mx(p, '(2x^2 + 7x + 8) ÷ (x + 2)', 680, 110, { size: 56 }), m('eq', .3));
+    ldiv(p, DIV1, { base: m('ldiv', .3), st: [] });
+    at(word(p, '被除式', 760, 360, { size: 32, fill: VX, weight: 700 }), m('lab', .3));
+    at(word(p, '除式', 320, 360, { size: 32, fill: SG, weight: 700 }), m('lab', 2.5));
+    at(word(p, '商式寫在這一行', 760, 196, { size: 28, fill: VX, weight: 700 }), m('ldiv', 1.5));
+  }],
+
+  ['step1', '直式除法：第一步', (m, D) => {
+    const p = panel(0);
+    const st = { q: m('q', 3), mul: m('mul', .6), sub: m('sub', .3), down: m('down', .6) };
+    ldiv(p, DIV1, { base: 0, st: [st] });
+    note(p, '2x^2 ÷ x = 2x', 0, m('q', 1.5), { fill: VX });
+    note(p, '2x(x + 2) = 2x^2 + 4x', 1, m('mul', .3), { fill: AG });
+    noteW(p, '上下相減，再把 + 8 拉下來', 2, m('sub', .2));
+  }],
+
+  ['step2', '直式除法：第二步', (m, D) => {
+    const p = panel(0);
+    ldiv(p, DIV1, { base: 0, st: [{ q: 0, mul: 0, sub: 0, down: 0 }, { q: m('q', 1.8), mul: m('mul', .6), sub: m('sub', .3) }] });
+    note(p, '3x ÷ x = 3', 0, m('q', 1), { fill: VX });
+    note(p, '3(x + 2) = 3x + 6', 1, m('mul', .3), { fill: AG });
+    noteW(p, '餘式 2 的次數比除式低：做完了', 2, m('stop', .3), { fill: OK });
+    at(pill(p, '商式 2x + 3，餘式 2', 1250, 520, OK, { size: 32 }), m('ans', .3));
+  }],
+
+  ['check', '驗算', (m, D) => {
+    const p = panel(0);
+    const g = G(p, { o: 0, y: 14 });
+    mk('rect', { x: 330, y: 120, width: 940, height: 130, rx: 22, fill: '#fff', stroke: SG, 'stroke-width': 3 }, g);
+    T(g, '被除式 ＝ 除式 × 商式 ＋ 餘式', { x: 800, y: 202, size: 46, weight: 700, fill: SG, anchor: 'middle' });
+    tw(g, { o: 1, y: 0 }, m('rule', .2), .6, out);
+    at(mx(p, '(x + 2)(2x + 3) + 2', 800, 360, { size: 64 }), m('calc', .2));
+    at(mx(p, '= 2x^2 + 7x + 6 + 2', 800, 460, { size: 64 }), m('calc', 2.5));
+    at(mx(p, '= 2x^2 + 7x + 8  ✓', 800, 560, { size: 64, fill: OK }), m('plus', .5));
+    at(pill(p, '餘式為 0：除式整除被除式', 800, 700, VX, { size: 32 }), m('zero', .3));
+  }],
+
+  ['q4', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-div', prompt: ['用直式除法，填入商式和餘式。'],
+    build: blanks([
+      { parts: ['(x', E(2), ' − 2x − 15) ÷ (x − 5)：商式 x + ', { box: '3' }, '，餘式 ', { box: '0' }], why: 'x² ÷ x = x，x(x − 5) = x² − 5x，相減得 3x − 15；3x ÷ x = 3，3(x − 5) = 3x − 15，相減得 0。', hint: '先用 x² ÷ x，乘回去再相減。',
+        fx: solWork([
+          { note: '第一步：x² ÷ x = x', m: PX('x^2 − 2x − 15 − x(x − 5) = 3x − 15') },
+          { note: '第二步：3x ÷ x = 3', m: PX('3x − 15 − 3(x − 5) = 0') },
+          { m: PX('商式 x + 3，餘式 0'), ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(2x', E(2), ' + x − 4) ÷ (x + 1)：商式 2x − ', { box: '1' }, '，餘式 ', { box: '-3' }], why: '2x(x + 1) = 2x² + 2x，相減得 −x − 4；−1 · (x + 1) = −x − 1，相減得 −3。', hint: '2x² ÷ x = 2x；第二步 −x ÷ x = −1。',
+        fx: solWork([
+          { note: '第一步：2x² ÷ x = 2x', m: PX('2x^2 + x − 4 − 2x(x + 1) = −x − 4') },
+          { note: '第二步：−x ÷ x = −1', m: PX('−x − 4 − (−1)(x + 1) = −3') },
+          { m: PX('商式 2x − 1，餘式 −3'), ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['missing', '除法的缺項', (m, D) => {
+    const p = panel(0);
+    at(mx(p, '(3x^2 − 4) ÷ (x − 2)', 680, 130, { size: 52 }), m('eq', .2));
+    const s1 = m('s1'), s2 = m('s2');
+    ldiv(p, DIV2, { base: m('fill', .3), st: [{ q: s1 + .5, mul: s1 + 2.6, sub: s1 + 4.6, down: s1 + 5.4 }, { q: s2 + .5, mul: s2 + 2, sub: s2 + 4 }] });
+    at(word(p, '缺 x 項，補上 0x', 1150, 120, { size: 30, fill: SG, weight: 700, anchor: 'start' }), m('fill', .3));
+    note(p, '3x^2 ÷ x = 3x', 0, s1 + .5, { fill: VX });
+    note(p, '3x(x − 2) = 3x^2 − 6x', 1, s1 + 2.6, { fill: AG });
+    note(p, '6x ÷ x = 6', 2, s2 + .5, { fill: VX });
+    note(p, '6(x − 2) = 6x − 12', 3, s2 + 2, { fill: AG });
+    at(pill(p, '商式 3x + 6，餘式 8', 1250, 600, OK, { size: 32 }), m('ans', .3));
+  }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['多項式相乘：分配律，每一項乘每一項，再合併同類項', 'w1', PX('(x + 4)(2x − 3) = 2x^2 + 5x − 12'), VX],
+      ['直式：依降冪排列，次數對齊，缺項補 0', 'w2', PX('2x^2 − 5  →  2x^2 + 0x − 5'), SG],
+      ['除法做到餘式次數比除式低；被除式 ＝ 除式 × 商式 ＋ 餘式', 'w3', PX('2x^2 + 7x + 8 = (x + 2)(2x + 3) + 2'), OK],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 48, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-muldiv', prompt: ['先算乘法，再算除法。'],
+    build: blanks([
+      { parts: ['(2x − 3)(x', E(2), ' + 4) = ', { box: '2' }, 'x', E(3), ' − ', { box: '3' }, 'x', E(2), ' + ', { box: '8' }, 'x − ', { box: '12' }], why: '2x · x² + 2x · 4 − 3 · x² − 3 · 4 = 2x³ − 3x² + 8x − 12。', hint: '每一項乘每一項，再依降冪排列。',
+        fx: solWork([
+          { note: '每一項乘每一項', m: PX('2x^3 + 8x − 3x^2 − 12') },
+          { note: '依降冪排列', m: PX('= 2x^3 − 3x^2 + 8x − 12'), ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(x', E(2), ' + 3x − 7) ÷ (x − 2)：商式 x + ', { box: '5' }, '，餘式 ', { box: '3' }], why: 'x(x − 2) = x² − 2x，相減得 5x − 7；5(x − 2) = 5x − 10，相減得 3。', hint: 'x² ÷ x = x，乘回去再相減，第二步用 5x ÷ x。',
+        fx: solWork([
+          { note: '第一步：x² ÷ x = x', m: PX('x^2 + 3x − 7 − x(x − 2) = 5x − 7') },
+          { note: '第二步：5x ÷ x = 5', m: PX('5x − 7 − 5(x − 2) = 3') },
+          { m: PX('商式 x + 5，餘式 3'), ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 3 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-divisor', prompt: ['6x² + 5x − 4 除以 B，商式是 2x + 3，餘式是 2。求 B。'],
+    build: blanks([
+      { parts: ['B = ', { box: '3' }, 'x − ', { box: '2' }], why: '6x² + 5x − 4 − 2 = 6x² + 5x − 6，再除以商式 2x + 3，得 B = 3x − 2。', hint: '被除式 − 餘式 = 除式 × 商式，所以 B =（被除式 − 餘式）÷ 商式。',
+        fx: solWork([
+          { note: '被除式 − 餘式 ＝ 除式 × 商式', m: PX('6x^2 + 5x − 4 − 2 = 6x^2 + 5x − 6') },
+          { note: '再除以商式 2x + 3', m: PX('(6x^2 + 5x − 6) ÷ (2x + 3) = 3x − 2') },
+          { note: '驗算', m: PX('(3x − 2)(2x + 3) + 2 = 6x^2 + 5x − 4'), ok: true },
+        ]) },
+    ]),
+  }], done, '本節練習 · 第 2 組，共 3 組') }],
+
+  ['final3', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-dividend', prompt: ['A ÷ (x − 3) 的商式是 x + 2，餘式是 4。A 是哪一個？'],
+    build: choice([
+      [$m(...PX('x^2 − x − 2'))],
+      [$m(...PX('x^2 − x − 6'))],
+      [$m(...PX('x^2 − x − 10'))],
+      [$m(...PX('x^2 + x − 2'))],
+    ], 0, 'A = (x − 3)(x + 2) + 4 = x² − x − 6 + 4 = x² − x − 2。', [
+      null,
+      '這是 (x − 3)(x + 2)，還要加上餘式 4。',
+      '餘式要加上去，不是減掉。',
+      '(x − 3)(x + 2) 的 x 項是 2x − 3x = −x，不是 +x。',
+    ], solWork([
+      { note: '被除式 ＝ 除式 × 商式 ＋ 餘式', m: PX('A = (x − 3)(x + 2) + 4') },
+      { m: PX('= x^2 − x − 6 + 4') },
+      { m: PX('= x^2 − x − 2'), ok: true },
+    ])),
+  }], done, '本節練習 · 第 3 組，共 3 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

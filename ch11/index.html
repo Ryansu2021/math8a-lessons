@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-3 應用問題 — 國中數學八上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261211a"></script>
+<script src="../meis.js?v=20261211a"></script>
+<link rel="stylesheet" href="../practice.css?v=20261211a">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 4-3 應用問題. Beat table and decisions: books/math8a/chapters/ch11.md.
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 11, title: '4-3 應用問題', minutes: 9, language: 'zh-TW', next: '../ch12/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '八年級上學期 · 第 4 章', chapterComplete: '4-3 完成' });
+
+const VX = '#6b46c1';    // the unknown x, the root we keep
+const VY = '#1f6fc5';    // the second quantity
+const CT = '#137a73';    // constants, known quantities
+const AG = '#c0397a';    // the hypotenuse
+const SG = COL.task;     // the question, the step to watch
+const OK = '#2f8a4a';    // a sensible answer
+const NO = '#d14b2b';    // a root that does not fit
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// the problem, set in a card across the top
+function problem(p, lines, t0, { y = 120, size = 34 } = {}) {
+  const g = G(p, { o: 0 }), h = lines.length * size * 1.5 + 30;
+  mk('rect', { x: 120, y: y - size - 10, width: 1360, height: h, rx: 18, fill: '#fff', stroke: COL.faint, 'stroke-width': 2 }, g);
+  mk('rect', { x: 120, y: y - size - 10, width: 10, height: h, rx: 5, fill: SG }, g);
+  lines.forEach((s, i) => T(g, s, { x: 160, y: y + i * size * 1.5, size, weight: 500 }));
+  show(g, t0, .5);
+  return g;
+}
+const say = (p, str, x, y, t0, opts = {}) => show(word(p, str, x, y, { anchor: 'start', size: 32, fill: SG, weight: 700, ...opts }), t0, .4);
+// one line of working, left-aligned at x; remembers where it sits so it can be struck out
+function ln(p, parts, x, y, t0, { size = 50, fill = COL.chalk } = {}) {
+  const g = M(p, parts, { x, y, size, fill, anchor: 'start', o: 0 });
+  g._x = x; g._y = y; g._s = size;
+  show(g, t0, .4);
+  return g;
+}
+// the two roots: x = a 或 x = b
+function roots(p, a, b, x, y, t0, { size = 50 } = {}) {
+  const r1 = ln(p, [`x = ${a}`], x, y, t0, { size, fill: VX });
+  show(word(p, '或', x + r1._w + 40, y - 4, { size: 32, fill: COL.dim }), t0 + .3, .3);
+  const r2 = ln(p, [`x = ${b}`], x + r1._w + 80, y, t0 + .5, { size, fill: VX });
+  return [r1, r2];
+}
+// strike a root out and say why
+function cross(p, g, t0, why, { lx } = {}) {
+  const y = g._y - g._s * .32;
+  draw(path(p, `M${g._x - 6} ${y}H${g._x + g._w + 6}`, { stroke: NO, 'stroke-width': 5, 'stroke-linecap': 'round' }, { d: 0 }), t0, .4);
+  if (why) show(word(p, why, lx ?? g._x + g._w + 24, g._y - 6, { size: 28, fill: NO, weight: 700, anchor: 'start' }), t0 + .3, .4);
+}
+// a right triangle: right angle at (x, y), legs a (up) and b (right) in px, with labels
+function rightTri(p, x, y, a, b, la, lb, lc, t0, { s = 36 } = {}) {
+  const g = G(p, { o: 0 });
+  mk('path', { d: `M${x} ${y}V${y - a}L${x + b} ${y}Z`, fill: '#f1edf9', stroke: COL.chalk, 'stroke-width': 3, 'stroke-linejoin': 'round' }, g);
+  mk('path', { d: `M${x} ${y - 24}H${x + 24}V${y}`, fill: 'none', stroke: COL.chalk, 'stroke-width': 2.5 }, g);
+  M(g, [la], { x: x - 20, y: y - a / 2 + 12, size: s, fill: VX, anchor: 'end' });
+  M(g, [lb], { x: x + b / 2, y: y + 50, size: s, fill: VY });
+  M(g, [lc], { x: x + b / 2 + 26, y: y - a / 2 - 14, size: s, fill: AG, anchor: 'start' });
+  show(g, t0, .5);
+  return g;
+}
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '4-3 應用問題', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '八年級上學期 · 第 4 章', 800, 210, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '4-3 應用問題', 800, 310, { size: 90, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const els = [g];
+    const card = G(scene, { o: 0 });
+    mk('rect', { x: 330, y: 440, width: 940, height: 150, rx: 24, fill: '#fff', stroke: COL.faint, 'stroke-width': 2 }, card);
+    T(card, '今年的年齡  ×  5 年前的年齡  =  84', { x: 800, y: 532, size: 46, weight: 600, anchor: 'middle' });
+    show(card, m('ask', .3), .5); els.push(card);
+    const q = pill(scene, '小安今年幾歲？', 800, 700, SG, { size: 34 });
+    show(q, m('q', .2), .5); els.push(q);
+    els.forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['steps', '解題四步驟', (m, D) => {
+    const p = panel(0);
+    const S = [['設未知數', 's1', 190], ['列方程式', 's2', 320], ['解方程式', 's3', 450], ['檢查、寫答案', 's4', 680]];
+    S.forEach(([s, k, y], i) => {
+      const g = G(p, { x: -16, y, o: 0 });
+      mk('circle', { cx: 150, cy: -12, r: 26, fill: SG }, g);
+      T(g, String(i + 1), { x: 150, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, s, { x: 195, size: 36, weight: 700 });
+      tw(g, { o: 1, x: 0 }, m(k), .5);
+    });
+    say(p, '設小安今年 x 歲，5 年前是 (x − 5) 歲', 520, 190, m('s1', 1), { fill: VX });
+    ln(p, ['x(x − 5) = 84'], 520, 335, m('s2', 1.5), { size: 54 });
+    const a = ln(p, ['x² − 5x − 84 = 0'], 520, 465, m('s3', 1.5));
+    ln(p, ['(x − 12)(x + 7) = 0'], 520 + a._w + 70, 465, m('s3', 4.5));
+    const [, r2] = roots(p, 12, '−7', 520, 565, m('s3', 7));
+    cross(p, r2, m('s4', 1), '年齡不會是負數');
+    show(pill(p, '小安今年 12 歲', 720, 685, OK, { size: 32 }), m('s4', 4.5), .5);
+    show(M(p, ['12 × 7 = 84'], { x: 1130, y: 697, size: 40, fill: OK, anchor: 'start', o: 0 }), m('s4', 5.5), .4);
+  }],
+
+  ['number', '數字問題', (m, D) => {
+    const p = panel(0);
+    problem(p, ['甲、乙兩數的和是 20，乘積是 96，而且甲比乙大。甲是多少？'], m('ask', .2));
+    say(p, '設甲是 x，乙就是 (20 − x)', 160, 290, m('set', .2));
+    ln(p, ['x(20 − x) = 96'], 160, 390, m('eq', .5));
+    ln(p, ['x² − 20x + 96 = 0'], 160, 480, m('solve', .3));
+    ln(p, ['(x − 8)(x − 12) = 0'], 160, 570, m('solve', 2.5));
+    const [r1, r2] = roots(p, 8, 12, 160, 670, m('solve', 4.5));
+    cross(p, r1, m('ans', .5), '乙 = 12 比甲大，不合', { lx: r2._x + r2._w + 30 });
+    show(pill(p, '甲是 12，乙是 8', 420, 790, OK, { size: 32 }), m('ans', 5), .5);
+    show(M(p, ['12 + 8 = 20'], { x: 1050, y: 390, size: 46, fill: OK, anchor: 'start', o: 0 }), m('ans', 6), .4);
+    show(M(p, ['12 × 8 = 96'], { x: 1050, y: 480, size: 46, fill: OK, anchor: 'start', o: 0 }), m('ans', 6.4), .4);
+  }],
+
+  ['q1', '隨堂練習', () => {
+    const p = panel(0);
+    show(word(p, '兩個連續正偶數，', 800, 250, { size: 54 }), .3, .5);
+    show(word(p, '乘積是 168', 800, 360, { size: 54 }), .6, .5);
+    show(M(p, ['x(x + 2) = ?'], { x: 800, y: 480, size: 50, fill: COL.dim, o: 0 }), 1, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-even', prompt: ['兩個連續正偶數的乘積是 168，求這兩個數。'],
+    build: blanks([{ parts: ['較小的數是 ', { box: '12' }, '，較大的數是 ', { box: '14' }],
+      why: '設較小的數 x，較大的數 x + 2：x(x + 2) = 168，(x − 12)(x + 14) = 0，x = 12（−14 不是正數，不合），兩數是 12 和 14。',
+      hint: '連續偶數相差 2：設較小的是 x，較大的是 x + 2。',
+      fx: solWork([
+        { note: '設較小的數 x，較大的數 x + 2', m: ['x(x + 2) = 168'] },
+        ['x² + 2x − 168 = 0'],
+        ['(x − 12)(x + 14) = 0'],
+        { t: 'x = 12 或 −14；−14 不是正數，不合', c: COL.task },
+        { m: ['12, 14'], ok: true },
+      ]) }]),
+  }], done) }],
+
+  ['consec', '連續整數', (m, D) => {
+    const p = panel(0);
+    problem(p, ['三個連續正整數，平方的和是 149，求這三個數。'], m('ask', .2));
+    say(p, '設中間的數是 x，三個數是 x − 1、x、x + 1', 160, 290, m('set', .2));
+    ln(p, ['(x − 1)² + x² + (x + 1)² = 149'], 160, 390, m('eq', .3));
+    const ex = tokens(p, ['x² ', { t: '− 2x', fill: AG }, ' + 1 + x² + x² ', { t: '+ 2x', fill: AG }, ' + 1 = 149'], { x: 160, y: 480, size: 44, anchor: 'start', o: 0 });
+    ex.forEach((e, i) => show(e, m('eq', 3.5) + i * .08, .4));
+    show(word(p, '−2x、+2x 抵消', 1000, 474, { size: 28, fill: AG, weight: 700, anchor: 'start' }), m('eq', 6), .4);
+    ln(p, ['3x² + 2 = 149'], 160, 570, m('eq', 8));
+    ln(p, ['x² = 49'], 160, 670, m('solve', .3));
+    const [, r2] = roots(p, 7, '−7', 450, 670, m('solve', 2));
+    cross(p, r2, m('ans', .6), '不是正整數');
+    show(pill(p, '三個數是 6、7、8', 440, 790, OK, { size: 32 }), m('ans', 3.5), .5);
+    show(M(p, ['36 + 49 + 64 = 149'], { x: 1050, y: 570, size: 44, fill: OK, anchor: 'start', o: 0 }), m('ans', 4.5), .4);
+  }],
+
+  ['price', '價格問題', (m, D) => {
+    const p = panel(0);
+    problem(p, ['小美買筆記本，買的本數比每本的單價少 6，', '付了 200 元，找回 40 元。每本多少元？'], m('ask', .2));
+    say(p, '設每本 x 元，買 (x − 6) 本，花了 200 − 40 = 160 元', 160, 320, m('set', .2));
+    show(word(p, '單價 × 本數 = 總價', 160, 390, { size: 28, fill: COL.dim, anchor: 'start' }), m('eq', .2), .4);
+    ln(p, ['x(x − 6) = 160'], 160, 460, m('eq', 2));
+    ln(p, ['x² − 6x − 160 = 0'], 160, 550, m('solve', .3));
+    ln(p, ['(x − 16)(x + 10) = 0'], 160 + 470, 550, m('solve', 2.5));
+    const [, r2] = roots(p, 16, '−10', 160, 650, m('solve', 4));
+    cross(p, r2, m('ans', .3), '價錢不能是負數');
+    show(pill(p, '每本 16 元，買了 10 本', 470, 780, OK, { size: 32 }), m('ans', 3), .5);
+    show(M(p, ['16 × 10 = 160'], { x: 1050, y: 460, size: 46, fill: OK, anchor: 'start', o: 0 }), m('ans', 4), .4);
+  }],
+
+  ['q2', '隨堂練習', () => {
+    const p = panel(0);
+    show(word(p, '本數比單價少 5', 800, 250, { size: 54 }), .3, .5);
+    show(word(p, '付 200 元，找回 50 元', 800, 360, { size: 54 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-price', prompt: ['買筆記本，本數比每本的單價少 5，付 200 元找回 50 元。'],
+    build: blanks([{ parts: ['每本 ', { box: '15' }, ' 元，買了 ', { box: '10' }, ' 本'],
+      why: '花了 150 元：x(x − 5) = 150，(x − 15)(x + 10) = 0，x = 15（−10 不合），買 15 − 5 = 10 本。',
+      hint: '花掉 200 − 50 = 150 元；設每本 x 元，本數是 x − 5。',
+      fx: solWork([
+        { note: '花了 200 − 50 = 150 元，單價 × 本數 = 總價', m: ['x(x − 5) = 150'] },
+        ['x² − 5x − 150 = 0'],
+        ['(x − 15)(x + 10) = 0'],
+        { t: 'x = 15 或 −10；價錢不能是負數', c: COL.task },
+        { m: ['x = 15,  x − 5 = 10'], ok: true },
+      ]) }]),
+  }], done) }],
+
+  ['road', '面積問題', (m, D) => {
+    const p = panel(0);
+    problem(p, ['長 20 公尺、寬 14 公尺的長方形土地，開兩條互相垂直、一樣寬的道路，', '剩下的花圃面積是 216 平方公尺。路寬是多少？'], m('ask', .2));
+    // the land: 22 px a metre; the road drawn 2 m wide
+    const x0 = 990, y0 = 320, W = 440, H = 308, rw = 44, cx = 176, cy = 110;
+    const land = G(p, { o: 0 });
+    mk('rect', { x: x0, y: y0, width: W, height: H, fill: '#e9e3d3', stroke: COL.chalk, 'stroke-width': 3 }, land);
+    show(land, m('ask', 1), .5);
+    const gColor = '#d9efdf', gEdge = OK;
+    const bed = (x, y, w, h) => { const g = G(p, { o: 0 }); mk('rect', { x, y, width: w, height: h, fill: gColor, stroke: gEdge, 'stroke-width': 2.5 }, g); show(g, m('ask', 1.4), .5); return g; };
+    const tl = bed(x0, y0, cx, cy), tr = bed(x0 + cx + rw, y0, W - cx - rw, cy);
+    const bl = bed(x0, y0 + cy + rw, cx, H - cy - rw), br = bed(x0 + cx + rw, y0 + cy + rw, W - cx - rw, H - cy - rw);
+    const lab = [
+      M(p, ['20'], { x: x0 + W / 2, y: y0 - 16, size: 32, fill: CT, o: 0 }),
+      M(p, ['14'], { x: x0 - 16, y: y0 + H / 2 + 10, size: 32, fill: CT, anchor: 'end', o: 0 }),
+    ];
+    lab.forEach(e => show(e, m('ask', 2), .4));
+    const xl = [M(p, ['x'], { x: x0 + cx + rw / 2, y: y0 + H + 40, size: 32, fill: VX, o: 0 }),
+      M(p, ['x'], { x: x0 + W + 18, y: y0 + cy + rw / 2 + 10, size: 32, fill: VX, anchor: 'start', o: 0 })];
+    xl.forEach(e => show(e, m('set', .4), .4));
+    say(p, '設路寬 x 公尺', 160, 320, m('set', .2), { fill: VX });
+    // slide the four beds together
+    const t = m('move', .3);
+    hide(land, t, .5); xl.forEach(e => hide(e, t, .4)); lab.forEach(e => hide(e, t, .4));
+    tw(tr, { x: -rw }, t + .3, .9, io); tw(bl, { y: -rw }, t + .3, .9, io); tw(br, { x: -rw, y: -rw }, t + .3, .9, io);
+    show(M(p, ['20 − x'], { x: x0 + (W - rw) / 2, y: y0 + H - rw + 46, size: 34, fill: VX, o: 0 }), t + 1.4, .4);
+    show(M(p, ['14 − x'], { x: x0 + W - rw + 18, y: y0 + (H - rw) / 2 + 12, size: 34, fill: VX, anchor: 'start', o: 0 }), t + 1.8, .4);
+    show(word(p, '216', x0 + (W - rw) / 2, y0 + (H - rw) / 2 + 14, { size: 40, fill: OK, weight: 700 }), t + 2.4, .4);
+    ln(p, ['(20 − x)(14 − x) = 216'], 160, 420, m('eq', .3));
+    ln(p, ['x² − 34x + 64 = 0'], 160, 510, m('solve', .3));
+    ln(p, ['(x − 2)(x − 32) = 0'], 160, 600, m('solve', 2));
+    const [, r2] = roots(p, 2, 32, 160, 700, m('solve', 4));
+    cross(p, r2, m('ans', .5), '比寬 14 還大，不合');
+    show(pill(p, '路寬 2 公尺', 400, 810, OK, { size: 32 }), m('ans', 5.5), .5);
+    show(M(p, ['18 × 12 = 216'], { x: 1210, y: 720, size: 40, fill: OK, o: 0 }), m('ans', 6.5), .4);
+  }],
+
+  ['q3', '隨堂練習', () => {
+    const p = panel(0);
+    // the photo 10 × 6 (24 px a cm) inside a frame 2 cm wide
+    const k = 36, fx = 460, fy = 110, b = 2 * k, w = 10 * k, h = 6 * k;
+    const g = G(p, { o: 0 });
+    mk('rect', { x: fx, y: fy, width: w + 2 * b, height: h + 2 * b, fill: '#ead9c4', stroke: '#8a5a2b', 'stroke-width': 3 }, g);
+    mk('rect', { x: fx + b, y: fy + b, width: w, height: h, fill: '#fff', stroke: COL.chalk, 'stroke-width': 2.5 }, g);
+    M(g, ['10'], { x: fx + b + w / 2, y: fy + b + h - 14, size: 34, fill: CT });
+    M(g, ['6'], { x: fx + b + 26, y: fy + b + h / 2 + 12, size: 34, fill: CT });
+    M(g, ['x'], { x: fx + b + w / 2, y: fy + b - 22, size: 36, fill: VX });
+    M(g, ['x'], { x: fx + w + b + b / 2, y: fy + b + h / 2 + 12, size: 36, fill: VX });
+    show(g, .3, .5);
+    show(word(p, '整個相框面積 140', 1160, 300, { size: 34, fill: SG, weight: 700, anchor: 'start' }), .8, .4);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-frame', prompt: ['長 10 公分、寬 6 公分的照片，四周鑲上一樣寬的框，整個相框的面積是 140 平方公分。框寬是多少公分？'],
+    build: blanks([{ parts: ['框寬 x = ', { box: '2' }, ' 公分'],
+      why: '整個相框長 10 + 2x、寬 6 + 2x：(10 + 2x)(6 + 2x) = 140，x² + 8x − 20 = 0，(x + 10)(x − 2) = 0，x = 2（−10 不合）。',
+      hint: '左右各加 x，長變成 10 + 2x；上下各加 x，寬變成 6 + 2x。',
+      fx: solWork([
+        { note: '長 10 + 2x、寬 6 + 2x', m: ['(10 + 2x)(6 + 2x) = 140'] },
+        { note: '展開後兩邊同除以 4', m: ['x² + 8x − 20 = 0'] },
+        ['(x + 10)(x − 2) = 0'],
+        { t: 'x = 2 或 −10；寬度不能是負數', c: COL.task },
+        { m: ['x = 2'], ok: true },
+      ]) }]),
+  }], done) }],
+
+  ['fee', '收費問題', (m, D) => {
+    const p = panel(0);
+    problem(p, ['旅行團 20 人時每人 800 元；每多 1 人，每個人便宜 20 元。', '總收入 17500 元，而且最多 30 人。共有幾人參加？'], m('ask', .2));
+    // a small table: extra people, people, price each
+    const tx = 880, ty = 300, cw = [180, 85, 85, 85, 160], rh = 56;
+    const rows = [['多的人數', '0', '1', '2', 'x'], ['人數', '20', '21', '22', '20 + x'], ['每人（元）', '800', '780', '760', '800 − 20x']];
+    const tbl = G(p, { o: 0 });
+    const tot = cw.reduce((a, b) => a + b, 0);
+    for (let r = 0; r <= 3; r++) mk('path', { d: `M${tx} ${ty + r * rh}H${tx + tot}`, stroke: COL.chalk, 'stroke-width': r % 3 ? 1.5 : 2.5 }, tbl);
+    let xx = tx;
+    rows[0].forEach((_, c) => {
+      rows.forEach((row, r) => {
+        const last = c === 4, cxx = xx + cw[c] / 2, cyy = ty + r * rh + 38;
+        if (c === 0) T(tbl, row[c], { x: cxx, y: cyy, size: 24, weight: 700, anchor: 'middle', fill: COL.dim });
+        else M(tbl, [row[c]], { x: cxx, y: cyy, size: 28, fill: last ? VX : COL.chalk });
+      });
+      xx += cw[c];
+      if (c === 0) mk('path', { d: `M${xx} ${ty}V${ty + 3 * rh}`, stroke: COL.chalk, 'stroke-width': 1.5 }, tbl);
+    });
+    show(tbl, m('table', .3), .5);
+    say(p, '設多了 x 人', 160, 320, m('table', .2), { fill: VX });
+    show(word(p, '人數 × 每人費用 = 總收入', 160, 390, { size: 28, fill: COL.dim, anchor: 'start' }), m('eq', .2), .4);
+    ln(p, ['(20 + x)(800 − 20x) = 17500'], 160, 460, m('eq', 1.5), { size: 46 });
+    ln(p, ['x² − 20x + 75 = 0'], 160, 550, m('solve', .3));
+    ln(p, ['(x − 5)(x − 15) = 0'], 160, 640, m('solve', 2.5));
+    const [, r2] = roots(p, 5, 15, 160, 730, m('solve', 4));
+    cross(p, r2, m('ans', .3), '35 人，超過 30 人');
+    show(pill(p, '25 人，每人 700 元', 1160, 560, OK, { size: 32 }), m('ans', 6), .5);
+    show(M(p, ['25 × 700 = 17500'], { x: 1160, y: 660, size: 40, fill: OK, o: 0 }), m('ans', 7), .4);
+  }],
+
+  ['pyth', '畢氏定理', (m, D) => {
+    const p = panel(0);
+    problem(p, ['直角三角形的一股比另一股長 7，斜邊是 13，兩股各是多少？'], m('ask', .2));
+    rightTri(p, 1010, 620, 150, 360, 'x', 'x + 7', '13', m('ask', 2));
+    say(p, '設短的股是 x，長的股是 x + 7', 160, 290, m('set', .2));
+    ln(p, ['x² + (x + 7)² = 13²'], 160, 380, m('eq', .5));
+    ln(p, ['2x² + 14x + 49 = 169'], 160, 465, m('solve', .2));
+    ln(p, ['x² + 7x − 60 = 0'], 160, 550, m('solve', 1.8));
+    ln(p, ['(x + 12)(x − 5) = 0'], 160, 635, m('solve', 3.2));
+    const [r1, r2] = roots(p, 5, '−12', 160, 720, m('solve', 4.5));
+    cross(p, r2, m('ans', .3), '邊長不能是負的');
+    show(pill(p, '兩股是 5 和 12', 1190, 380, OK, { size: 32 }), m('ans', 2.5), .5);
+    show(M(p, ['25 + 144 = 169'], { x: 1190, y: 740, size: 40, fill: OK, o: 0 }), m('ans', 3.5), .4);
+  }],
+
+  ['q4', '隨堂練習', () => {
+    const p = panel(0);
+    rightTri(p, 620, 470, 220, 330, 'x', '23 − x', '17', .3, { s: 40 });
+    show(word(p, '兩股的和是 23', 1100, 300, { size: 36, fill: SG, weight: 700, anchor: 'start' }), .8, .4);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-pyth', prompt: ['直角三角形的兩股和是 23，斜邊是 17，求兩股的長。'],
+    build: blanks([{ parts: ['較短的股 ', { box: '8' }, '，較長的股 ', { box: '15' }],
+      why: 'x² + (23 − x)² = 17²，x² − 23x + 120 = 0，(x − 8)(x − 15) = 0，兩股是 8 和 15；64 + 225 = 289。',
+      hint: '設一股 x，另一股 23 − x，再用畢氏定理。',
+      fx: solWork([
+        { note: '設一股 x，另一股 23 − x', m: ['x² + (23 − x)² = 17²'] },
+        ['2x² − 46x + 529 = 289'],
+        ['x² − 23x + 120 = 0'],
+        ['(x − 8)(x − 15) = 0'],
+        { m: ['8, 15'], ok: true },
+      ]) }]),
+  }], done) }],
+
+  ['nosol', '無解的情形', (m, D) => {
+    const p = panel(0);
+    problem(p, ['把 60 顆糖分給 x 個人，每人分到的顆數比人數多 3，剛好分完。'], m('ask', .2));
+    ln(p, ['x(x + 3) = 60'], 160, 300, m('eq', .5));
+    ln(p, ['x² + 3x − 60 = 0'], 620, 300, m('eq', 3));
+    ln(p, ['b² − 4ac = 3² − 4 × 1 × (−60) = 249'], 160, 400, m('disc', .2), { size: 46 });
+    ln(p, ['15² = 225 < 249 < 256 = 16²'], 160, 490, m('disc', 3.5), { size: 46, fill: SG });
+    show(word(p, '不是完全平方數', 900, 484, { size: 30, fill: SG, weight: 700, anchor: 'start' }), m('disc', 6), .4);
+    ln(p, ['x = ', F('−3 ± √249', '2')], 160, 620, m('check', .2), { size: 72 });
+    show(word(p, '兩個解都不是整數，正的約 6.4', 560, 606, { size: 32, fill: NO, weight: 700, anchor: 'start' }), m('check', 2), .4);
+    show(pill(p, '人數要是正整數 → 此題無解', 560, 760, NO, { size: 32 }), m('ans', .2), .5);
+  }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['四步驟：設未知數、列方程式、解方程式、檢查並寫答案', 'w1', ['x(x − 5) = 84  →  x = 12'], SG],
+      ['兩個解都要檢查：負數、不是整數、超出範圍的要捨去', 'w2', ['x = 32 > 14  ✗'], NO],
+      ['面積問題先畫圖拼起來；直角三角形用畢氏定理列式', 'w3', ['(20 − x)(14 − x) = 216'], VX],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-num', prompt: ['(1) 兩個連續正整數的乘積是 132。 (2) 長方形的長比寬多 4，面積是 96。'],
+    build: blanks([
+      { parts: ['(1) 較大的數是 ', { box: '12' }], why: 'x(x + 1) = 132，(x − 11)(x + 12) = 0，x = 11（−12 不合），較大的數是 12。', hint: '設較小的數 x，較大的數 x + 1。',
+        fx: solWork([
+          { note: '設較小的數 x', m: ['x(x + 1) = 132'] },
+          ['(x − 11)(x + 12) = 0'],
+          { t: 'x = 11（−12 不是正整數）', c: COL.task },
+          { m: ['x + 1 = 12'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(2) 寬是 ', { box: '8' }], why: 'x(x + 4) = 96，(x + 12)(x − 8) = 0，寬 8（−12 不合）；8 × 12 = 96。', hint: '設寬 x，長 x + 4，長 × 寬 = 96。',
+        fx: solWork([
+          { note: '設寬 x，長 x + 4', m: ['x(x + 4) = 96'] },
+          ['x² + 4x − 96 = 0'],
+          ['(x + 12)(x − 8) = 0'],
+          { m: ['x = 8'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 3 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-area', prompt: ['(1) 長 16、寬 12 的長方形地，開兩條互相垂直、一樣寬的路，剩下 140 平方公尺。 (2) 直角三角形兩股差 2，斜邊 10。'],
+    build: blanks([
+      { parts: ['(1) 路寬 ', { box: '2' }, ' 公尺'], why: '(16 − x)(12 − x) = 140，x² − 28x + 52 = 0，(x − 2)(x − 26) = 0；26 比寬 12 大，不合，路寬 2。', hint: '把花圃拼起來：長 16 − x、寬 12 − x。',
+        fx: solWork([
+          { note: '花圃拼成長 16 − x、寬 12 − x', m: ['(16 − x)(12 − x) = 140'] },
+          ['x² − 28x + 52 = 0'],
+          ['(x − 2)(x − 26) = 0'],
+          { t: '26 比寬 12 大，不合', c: COL.task },
+          { m: ['x = 2'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(2) 較短的股 ', { box: '6' }], why: 'x² + (x + 2)² = 100，x² + 2x − 48 = 0，(x + 8)(x − 6) = 0，短股 6；36 + 64 = 100。', hint: '設短股 x，長股 x + 2，用畢氏定理。',
+        fx: solWork([
+          { note: '設短股 x，長股 x + 2', m: ['x² + (x + 2)² = 10²'] },
+          ['x² + 2x − 48 = 0'],
+          ['(x + 8)(x − 6) = 0'],
+          { m: ['x = 6'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 2 組，共 3 組') }],
+
+  ['final3', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-sense', prompt: ['解完方程式後，下面哪一個解不必捨去？'],
+    build: choice([
+      ['寬 12 公尺的土地，路寬算出 26 公尺'],
+      ['參加的人數算出 6.4 人'],
+      ['正方形的邊長算出 −8 公分'],
+      ['一本筆記本的單價算出 15 元'],
+    ], 3, '單價 15 元是合理的正數；其他三個都不符合情境。', [
+      '路比土地的寬還寬，不合理。',
+      '人數要是正整數。',
+      '邊長不能是負數。',
+      null,
+    ]),
+  }], done, '本節練習 · 第 3 組，共 3 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

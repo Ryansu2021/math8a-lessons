@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1-2 多項式與其加減運算 — 國中數學八上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261211a"></script>
+<script src="../meis.js?v=20261211a"></script>
+<link rel="stylesheet" href="../practice.css?v=20261211a">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 1-2 多項式與其加減運算. Beat table and decisions: books/math8a/chapters/ch02.md.
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 2, title: '1-2 多項式與其加減運算', minutes: 8, language: 'zh-TW', next: '../ch03/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '八年級上學期 · 第 1 章', chapterComplete: '1-2 完成' });
+
+const VX = '#6b46c1';    // x terms
+const VY = '#1f6fc5';    // x² terms
+const CT = '#137a73';    // constant terms
+const AG = '#c0397a';    // x³ terms
+const SG = COL.task;     // the step to watch: signs, brackets
+const OK = '#2f8a4a';
+const DEG = [CT, VX, VY, AG];   // colour by the degree of the term
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// one line of maths, each token its own colour: items 'text' | { t, fill }; hidden until shown
+const row = (p, items, x, y, size = 64, anchor = 'start') => tokens(p, items, { x, y, size, anchor, o: 0 });
+// a polynomial: items [text, degree] or a plain string (black) → a coloured row
+const poly = (p, items, x, y, size = 64, anchor = 'middle') =>
+  row(p, items.map(it => typeof it === 'string' ? it : { t: it[0], fill: DEG[it[1]] }), x, y, size, anchor);
+// a rounded frame around tokens i..j of a row
+function frame(p, r, i, j, color, pad = 10) {
+  const l = r[i]._px - r[i]._w / 2 - pad, rr = r[j]._px + r[j]._w / 2 + pad;
+  const g = G(p, { o: 0 });
+  mk('rect', { x: l, y: r.y - r.size * .95, width: rr - l, height: r.size * 1.3, rx: 14, fill: 'none', stroke: color, 'stroke-width': 3 }, g);
+  return g;
+}
+const mid = (r, i, j = i) => (r[i]._px - r[i]._w / 2 + r[j]._px + r[j]._w / 2) / 2;
+// a label under one token of a row
+const under = (p, r, i, str, color, t0, dy = 70) => show(word(p, str, r[i]._px, r.y + dy, { size: 28, fill: color, weight: 700 }), t0, .4);
+// a vertical sum: columns right-aligned at COLS (x², x, constant); cells [text, degree] or null; op on the left
+const COLS = [820, 1000, 1160];
+function vline(p, cells, y, t0, { op = '', size = 60 } = {}) {
+  const els = [];
+  if (op) els.push(M(p, [op], { x: 560, y, size, anchor: 'start', fill: SG, o: 0 }));
+  cells.forEach((c, i) => { if (c) els.push(M(p, [c[0]], { x: COLS[i], y, size, anchor: 'end', fill: DEG[c[1]], o: 0 })); });
+  showAll(els, t0, .15);
+  return els;
+}
+const bar = (p, y, t0) => draw(path(p, `M560 ${y}H1190`, { stroke: COL.chalk, 'stroke-width': 3 }, { d: 0 }), t0, .5);
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '1-2 多項式與其加減運算', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '八年級上學期 · 第 1 章', 800, 170, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '1-2 多項式與其加減運算', 800, 260, { size: 80, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const r = poly(scene, [['7x²', 2], ' + ', ['x', 1], ' + ', ['5', 0]], 800, 470, 96);
+    showAll(r, m('poly', .3), .2);
+    const els = [g, ...r];
+    const f = [0, 2, 4].map(i => frame(scene, r, i, i, DEG[[2, 1, 0][i / 2]]));
+    f.forEach((e, i) => show(e, m('term', 1.5 + i * 1.3), .3)); els.push(...f);
+    const labs = [
+      [0, '二次項，係數 7', VY, 'coef', .3], [2, '一次項，係數 1', VX, 'coef', 3.5], [4, '常數項', CT, 'const', .3],
+    ].map(([i, s, c, k, d]) => { const e = word(scene, s, r[i]._px, r.y + 100, { size: 30, fill: c, weight: 700 }); show(e, m(k, d), .4); return e; });
+    els.push(...labs);
+    els.forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['minus', '係數要連同正負號', (m, D) => {
+    const p = panel(0);
+    const a = poly(p, [['5x³', 3], ' − ', ['3x²', 2], ' + ', ['1', 0]], 800, 260, 84);
+    showAll(a, m('eq', .3), .2);
+    const b = poly(p, [['5x³', 3], ' + ', ['(−3)x²', 2], ' + ', ['1', 0]], 800, 430, 84);
+    showAll(b, m('plus', .2), .2);
+    show(frame(p, b, 2, 2, SG), m('coef', .2), .3);
+    under(p, b, 2, 'x² 項的係數是 −3', SG, m('coef', .6), 80);
+    show(pill(p, '沒有 x 項：x 項的係數是 0', 800, 680, VX, { size: 32 }), m('miss', .4), .5);
+  }],
+
+  ['degree', '多項式的次數', (m, D) => {
+    const p = panel(0);
+    show(pill(p, '次數最高的項的次數 ＝ 多項式的次數', 800, 150, SG, { size: 32 }), .3, .5);
+    const R = [
+      [[['4x', 1], ' − ', ['1', 0]], '一次多項式', 'a'],
+      [[['−x²', 2], ' − ', ['2x', 1], ' − ', ['1', 0]], '二次多項式', 'b'],
+      [[['x³', 3], ' + ', ['x²', 2]], '三次多項式', 'c'],
+      [[['−7', 0]], '常數多項式（次數 0）', 'd'],
+    ];
+    R.forEach(([items, s, k], i) => {
+      const y = 300 + i * 125;
+      showAll(poly(p, items, 720, y, 64, 'end'), m(k, .2), .15);
+      show(word(p, '→  ' + s, 790, y - 8, { size: 38, weight: 700, anchor: 'start' }), m(k, 1.4), .4);
+    });
+  }],
+
+  ['q1', '隨堂練習', (m) => {
+    const p = panel(0);
+    showAll(poly(p, [['2x³', 3], ' − ', ['x²', 2], ' + ', ['4x', 1], ' − ', ['6', 0]], 800, 300, 88), .3, .15);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-coef', prompt: ['看上面的多項式，填入答案。'],
+    build: blanks([
+      { parts: ['這個多項式是 ', { box: '3' }, ' 次多項式'], why: '次數最高的項是 2x³，所以是三次多項式。', hint: '找次數最高的項。' },
+      { parts: ['x² 項的係數是 ', { box: '-1' }], why: '−x² 就是 (−1)x²，係數是 −1。', hint: '係數要連同前面的減號。' },
+      { parts: ['常數項是 ', { box: '-6' }], why: '減 6 就是加上 −6，常數項是 −6。', hint: '常數項也要連同正負號。' },
+    ]),
+  }], done) }],
+
+  ['order', '升冪與降冪排列', (m, D) => {
+    const p = panel(0);
+    showAll(poly(p, [['3x²', 2], ' + ', ['6x³', 3], ' − ', ['4', 0], ' + ', ['8x', 1]], 800, 210, 76), m('eq', .3), .15);
+    show(word(p, '升冪：次數由小到大', 230, 390, { size: 34, weight: 700, fill: SG, anchor: 'start' }), m('up', .2), .4);
+    showAll(poly(p, [['−4', 0], ' + ', ['8x', 1], ' + ', ['3x²', 2], ' + ', ['6x³', 3]], 800, 480, 76), m('up', 1.5), .25);
+    show(word(p, '降冪：次數由大到小', 230, 600, { size: 34, weight: 700, fill: SG, anchor: 'start' }), m('down', .2), .4);
+    showAll(poly(p, [['6x³', 3], ' + ', ['3x²', 2], ' + ', ['8x', 1], ' − ', ['4', 0]], 800, 690, 76), m('down', 1.5), .25);
+    show(pill(p, '每一項連同前面的正負號一起搬', 800, 810, SG, { size: 30 }), m('sign', .3), .5);
+  }],
+
+  ['q2', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-order', prompt: ['把 x + 5 − 2x³ + 4x² 按降冪排列，哪一個正確？'],
+    build: choice([
+      [$m('−2x³ + 4x² + x + 5')],
+      [$m('5 + x + 4x² − 2x³')],
+      [$m('2x³ + 4x² + x + 5')],
+      [$m('4x² − 2x³ + x + 5')],
+    ], 0, '次數由大到小：−2x³、4x²、x、5，並且 x³ 項保留它的減號。', [
+      null,
+      '這是次數由小到大，是升冪排列。',
+      'x³ 項前面是減號，搬動時要連同減號：−2x³。',
+      'x³ 的次數比 x² 大，要排在最前面。',
+    ]),
+  }], done) }],
+
+  ['like', '同類項', (m, D) => {
+    const p = panel(0);
+    show(pill(p, '同類項：x 的次數相同的項', 800, 150, SG, { size: 32 }), m('def', .3), .5);
+    const r = poly(p, [['3x', 1], ' + ', ['x²', 2], ' − ', ['2', 0], ' + ', ['2x²', 2], ' + ', ['1', 0], ' − ', ['4x', 1]], 800, 340, 76);
+    showAll(r, m('eq', .2), .1);
+    [[[2, 6], VY, 'x2'], [[0, 10], VX, 'x1'], [[4, 8], CT, 'c']].forEach(([is, c, k]) =>
+      is.forEach(i => show(frame(p, r, i, i, c, 2), m(k, .5), .3)));
+    const s = poly(p, [['(1 + 2)x²', 2], ' + ', ['(3 − 4)x', 1], ' + ', ['(−2 + 1)', 0]], 800, 520, 68);
+    showAll(s, m('sum', .2), .2);
+    const a = poly(p, ['= ', ['3x²', 2], ' − ', ['x', 1], ' − ', ['1', 0]], 800, 670, 80);
+    showAll(a, m('sum', 2.2), .2);
+  }],
+
+  ['add', '多項式的加法', (m, D) => {
+    const p = panel(0);
+    showAll(poly(p, ['(', ['x²', 2], ' + ', ['3x', 1], ' + ', ['2', 0], ') + (', ['2x²', 2], ' + ', ['2x', 1], ' + ', ['2', 0], ')'], 800, 240, 72), m('eq', .2), .1);
+    showAll(poly(p, ['= (', ['x² + 2x²', 2], ') + (', ['3x + 2x', 1], ') + (', ['2 + 2', 0], ')'], 800, 420, 66), m('group', .3), .3);
+    showAll(poly(p, ['= ', ['3x²', 2], ' + ', ['5x', 1], ' + ', ['4', 0]], 800, 600, 84), m('ans', .3), .2);
+  }],
+
+  ['vert', '直式加法', (m, D) => {
+    const p = panel(0);
+    showAll(poly(p, ['(', ['4x', 1], ' + ', ['5', 0], ' + ', ['2x²', 2], ') + (', ['1', 0], ' + ', ['2x', 1], ' + ', ['x²', 2], ')'], 800, 160, 56), .3, .08);
+    show(word(p, '先寫成降冪', 300, 330, { size: 32, fill: SG, weight: 700 }), m('desc', .2), .4);
+    vline(p, [['2x²', 2], ['+ 4x', 1], ['+ 5', 0]], 330, m('desc', .8));
+    vline(p, [['x²', 2], ['+ 2x', 1], ['+ 1', 0]], 450, m('align', .3), { op: '+)' });
+    show(word(p, '同類項對齊', 300, 450, { size: 32, fill: SG, weight: 700 }), m('align', .3), .4);
+    bar(p, 490, m('align', 2.5));
+    vline(p, [['3x²', 2], ['+ 6x', 1], ['+ 6', 0]], 590, m('ans', .5), { size: 66 });
+  }],
+
+  ['gap', '缺項補 0', (m, D) => {
+    const p = panel(0);
+    showAll(poly(p, ['(', ['3x²', 2], ' − ', ['4', 0], ') + (', ['−x²', 2], ' + ', ['5x', 1], ' + ', ['1', 0], ')'], 800, 160, 60), m('eq', .3), .08);
+    const top = vline(p, [['3x²', 2], null, ['− 4', 0]], 330, m('eq', 2));
+    const z = M(p, ['+ 0x'], { x: COLS[1], y: 330, size: 60, anchor: 'end', fill: SG, o: 0 });
+    show(z, m('zero', .5), .4);
+    show(word(p, '缺項補 0x', 300, 330, { size: 32, fill: SG, weight: 700 }), m('zero', .8), .4);
+    vline(p, [['−x²', 2], ['+ 5x', 1], ['+ 1', 0]], 450, m('zero', 2.5), { op: '+)' });
+    bar(p, 490, m('zero', 4));
+    vline(p, [['2x²', 2], ['+ 5x', 1], ['− 3', 0]], 590, m('ans', .3), { size: 66 });
+  }],
+
+  ['q3', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-add', prompt: ['計算 (3x² + 2x − 1) + (x² − 5x + 4)，填入係數。'],
+    build: blanks([
+      { parts: ['= ', { box: '4' }, 'x² + ', { box: '-3' }, 'x + ', { box: '3' }], why: 'x²：3 + 1 = 4；x：2 + (−5) = −3；常數：−1 + 4 = 3。', hint: '同類項的係數相加。',
+        fx: solWork([
+          ['= (3x² + x²) + (2x − 5x) + (−1 + 4)'],
+          { m: ['= 4x² − 3x + 3'], ok: true },
+        ]) },
+    ]),
+  }], done) }],
+
+  ['sub', '多項式的減法', (m, D) => {
+    const p = panel(0);
+    show(pill(p, '− ( a + b ) ＝ − a − b ：括號裡每一項都變號', 800, 130, SG, { size: 30 }), m('rule', .3), .5);
+    showAll(poly(p, ['(', ['2x²', 2], ' + ', ['3x', 1], ' − ', ['1', 0], ') − (', ['x²', 2], ' − ', ['4x', 1], ' + ', ['5', 0], ')'], 800, 290, 64), m('eq', .2), .08);
+    const r = poly(p, ['= ', ['2x²', 2], ' + ', ['3x', 1], ' − ', ['1', 0], ' − ', ['x²', 2], ' + ', ['4x', 1], ' − ', ['5', 0]], 800, 450, 64);
+    showAll(r, m('open', .2), .08);
+    const f = G(p, { o: 0 });
+    const l = r[6]._px - r[6]._w / 2 + 6, rr = r[11]._px + r[11]._w / 2 + 8;
+    mk('rect', { x: l, y: r.y - 60, width: rr - l, height: 84, rx: 14, fill: 'none', stroke: SG, 'stroke-width': 3 }, f);
+    show(f, m('open', 2), .3);
+    show(word(p, '都變號', (l + rr) / 2, r.y + 70, { size: 28, fill: SG, weight: 700 }), m('open', 2.4), .4);
+    showAll(poly(p, ['= ', ['x²', 2], ' + ', ['7x', 1], ' − ', ['6', 0]], 800, 650, 84), m('ans', .3), .2);
+  }],
+
+  ['bracket', '中括號', (m, D) => {
+    const p = panel(0);
+    showAll(poly(p, ['(', ['x²', 2], ' + ', ['4x', 1], ' − ', ['3', 0], ') − [(', ['2x²', 2], ' − ', ['1', 0], ') − (', ['3x', 1], ' + ', ['5', 0], ')]'], 800, 190, 60), m('eq', .2), .06);
+    showAll(poly(p, ['= (', ['x²', 2], ' + ', ['4x', 1], ' − ', ['3', 0], ') − (', ['2x²', 2], ' − ', ['3x', 1], ' − ', ['6', 0], ')'], 800, 350, 60), m('inner', .5), .08);
+    showAll(poly(p, ['= ', ['x²', 2], ' + ', ['4x', 1], ' − ', ['3', 0], ' − ', ['2x²', 2], ' + ', ['3x', 1], ' + ', ['6', 0]], 800, 510, 60), m('open', .3), .08);
+    showAll(poly(p, ['= ', ['−x²', 2], ' + ', ['7x', 1], ' + ', ['3', 0]], 800, 680, 80), m('ans', .3), .2);
+  }],
+
+  ['q4', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-sub', prompt: ['計算 (5x² − x + 2) − (2x² + 3x − 4)，填入係數。'],
+    build: blanks([
+      { parts: ['= ', { box: '3' }, 'x² + ', { box: '-4' }, 'x + ', { box: '6' }], why: '去括號都變號：5x² − x + 2 − 2x² − 3x + 4 = 3x² − 4x + 6。', hint: '減號後面的括號，每一項都要變號。',
+        fx: solWork([
+          { note: '去括號，每一項都變號', m: ['= 5x² − x + 2 − 2x² − 3x + 4'] },
+          { m: ['= 3x² − 4x + 6'], ok: true },
+        ]) },
+    ]),
+  }], done) }],
+
+  ['unknown', '求未知的多項式', (m, D) => {
+    const p = panel(0);
+    showAll(poly(p, ['A + (', ['x²', 2], ' − ', ['2x', 1], ' + ', ['3', 0], ') = ', ['3x²', 2], ' + ', ['x', 1], ' − ', ['1', 0]], 800, 190, 64), m('eq', .3), .08);
+    showAll(poly(p, ['A = (', ['3x²', 2], ' + ', ['x', 1], ' − ', ['1', 0], ') − (', ['x²', 2], ' − ', ['2x', 1], ' + ', ['3', 0], ')'], 800, 360, 64), m('move', .3), .08);
+    showAll(poly(p, ['A = ', ['2x²', 2], ' + ', ['3x', 1], ' − ', ['4', 0]], 800, 530, 80), m('ans', .3), .2);
+    show(word(p, '驗算：(2x² + 3x − 4) + (x² − 2x + 3) = 3x² + x − 1  ✓', 800, 690, { size: 32, fill: OK, weight: 700 }), m('check', .5), .5);
+  }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['係數要連同正負號；次數最高的項決定多項式的次數', 'w1', ['5x³ − 3x² + 1'], AG],
+      ['升冪：次數由小到大；降冪：次數由大到小', 'w2', ['6x³ + 3x² + 8x − 4'], VY],
+      ['加減就是合併同類項；減去括號，每一項都變號', 'w3', ['−(x² − 4x + 5) = −x² + 4x − 5'], VX],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 48, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-add', prompt: ['計算 (x³ − 2x + 5) + (−3x³ + x² − 4)，按降冪排列填入係數。'],
+    build: blanks([
+      { parts: ['= ', { box: '-2' }, 'x³ + ', { box: '1' }, 'x² + ', { box: '-2' }, 'x + ', { box: '1' }],
+        why: 'x³：1 + (−3) = −2；x²：0 + 1 = 1；x：−2 + 0 = −2；常數：5 + (−4) = 1。', hint: '缺項的係數當作 0，再把同類項相加。',
+        fx: solWork([
+          { note: '缺項補 0，同類項相加', m: ['= (1 − 3)x³ + (0 + 1)x² + (−2 + 0)x + (5 − 4)'] },
+          { m: ['= −2x³ + x² − 2x + 1'], ok: true },
+        ]) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 3 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-find', prompt: ['B − (2x² − x + 3) = x² + 4x − 1，求多項式 B。'],
+    build: blanks([
+      { parts: ['B = ', { box: '3' }, 'x² + ', { box: '3' }, 'x + ', { box: '2' }],
+        why: 'B = (x² + 4x − 1) + (2x² − x + 3) = 3x² + 3x + 2。', hint: '被減數 ＝ 差 ＋ 減數。',
+        fx: solWork([
+          { note: '被減數 ＝ 差 ＋ 減數', m: ['B = (x² + 4x − 1) + (2x² − x + 3)'] },
+          { m: ['B = 3x² + 3x + 2'], ok: true },
+        ]) },
+    ]),
+  }], done, '本節練習 · 第 2 組，共 3 組') }],
+
+  ['final3', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-true', prompt: ['下面哪一個說法是正確的？'],
+    build: choice([
+      ['x² − 2x + 5 的一次項係數是 2'],
+      ['三次多項式加上二次多項式，結果一定是三次多項式'],
+      ['兩個二次多項式相加，結果一定是二次多項式'],
+      ['2x + 5 和 3x − 5 的常數項相同'],
+    ], 1, '二次多項式沒有 x³ 項，加起來 x³ 項的係數不變、不是 0，所以一定是三次。', [
+      '−2x 的係數是 −2，要連同減號。',
+      null,
+      '例如 (x² + 1) + (−x² + x) = x + 1，x² 項消掉了，變成一次。',
+      '一個常數項是 5，一個是 −5，不相同。',
+    ]),
+  }], done, '本節練習 · 第 3 組，共 3 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

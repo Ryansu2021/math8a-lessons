@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-3 畢氏定理 — 國中數學八上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261211a"></script>
+<script src="../meis.js?v=20261211a"></script>
+<link rel="stylesheet" href="../practice.css?v=20261211a">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 2-3 畢氏定理. Beat table and decisions: books/math8a/chapters/ch06.md.
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 6, title: '2-3 畢氏定理', minutes: 8, language: 'zh-TW', next: '../ch07/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '八年級上學期 · 第 2 章', chapterComplete: '2-3 完成' });
+
+const VX = '#6b46c1';    // the unknown side, the answer being found
+const VY = '#1f6fc5';    // legs (股)
+const AG = '#c0397a';    // hypotenuse (斜邊)
+const SG = COL.task;     // questions, the step to watch
+const OK = '#2f8a4a';    // holds, answers
+const LEG_F = '#dbe7f6', HYP_F = '#f6dce8';
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+const poly = (p, pts, attrs = {}, o = {}) => path(p, 'M' + pts.map(q => q.join(' ')).join('L') + 'Z', attrs, o);
+// right-angle mark at corner c, the legs pointing towards u and v
+function rmark(p, c, u, v, size = 22, color = COL.chalk) {
+  const n = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return [dx / l * size, dy / l * size]; };
+  const [ux, uy] = n(c, u), [vx, vy] = n(c, v);
+  return path(p, `M${c[0] + ux} ${c[1] + uy}L${c[0] + ux + vx} ${c[1] + uy + vy}L${c[0] + vx} ${c[1] + vy}`, { stroke: color, 'stroke-width': 2.5 });
+}
+// a right triangle: right angle at C, legs to A and B; the hypotenuse AB in magenta
+function rtri(p, A, B, C, { o = 0, lw = 5 } = {}) {
+  const g = G(p, { o });
+  path(g, `M${C[0]} ${C[1]}L${A[0]} ${A[1]}`, { stroke: VY, 'stroke-width': lw });
+  path(g, `M${C[0]} ${C[1]}L${B[0]} ${B[1]}`, { stroke: VY, 'stroke-width': lw });
+  path(g, `M${A[0]} ${A[1]}L${B[0]} ${B[1]}`, { stroke: AG, 'stroke-width': lw });
+  rmark(g, C, A, B);
+  return g;
+}
+// a coordinate grid: unit u, origin at (ox, oy), x from x0 to x1, y from y0 to y1. Returns [X(x), Y(y)].
+function cgrid(p, ox, oy, u, [x0, x1], [y0, y1], t0) {
+  const g = G(p, { o: 0 }), X = x => ox + x * u, Y = y => oy - y * u;
+  for (let x = x0; x <= x1; x++) mk('path', { d: `M${X(x)} ${Y(y0)}V${Y(y1)}`, stroke: '#e4ddcc', 'stroke-width': 1.5 }, g);
+  for (let y = y0; y <= y1; y++) mk('path', { d: `M${X(x0)} ${Y(y)}H${X(x1)}`, stroke: '#e4ddcc', 'stroke-width': 1.5 }, g);
+  mk('path', { d: `M${X(x0) - 10} ${oy}H${X(x1) + 24}M${ox} ${Y(y0) + 10}V${Y(y1) - 24}`, stroke: COL.chalk, 'stroke-width': 2.5 }, g);
+  mk('path', { d: `M${X(x1) + 12} ${oy - 8}L${X(x1) + 26} ${oy}L${X(x1) + 12} ${oy + 8}M${ox - 8} ${Y(y1) - 12}L${ox} ${Y(y1) - 26}L${ox + 8} ${Y(y1) - 12}`, stroke: COL.chalk, 'stroke-width': 2.5, fill: 'none' }, g);
+  T(g, 'x', { x: X(x1) + 30, y: oy + 34, size: 26, fill: COL.dim, anchor: 'middle' });
+  T(g, 'y', { x: ox - 24, y: Y(y1) - 20, size: 26, fill: COL.dim, anchor: 'middle' });
+  T(g, 'O', { x: ox - 16, y: oy + 28, size: 22, fill: COL.dim, anchor: 'middle' });
+  show(g, t0, .5);
+  return [X, Y];
+}
+// a labelled point on the grid
+function gpt(p, x, y, label, t0, color = VX, dx = 0, dy = -22) {
+  const g = G(p, { x, y, o: 0, s: .4 });
+  mk('circle', { cx: 0, cy: 0, r: 9, fill: color }, g);
+  T(g, label, { x: dx, y: dy, size: 26, weight: 700, fill: color, anchor: 'middle' });
+  pop(g, t0);
+  return g;
+}
+const lineAt = (p, a, b, color, t0, w = 5, dash) => {
+  const l = path(p, `M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, { stroke: color, 'stroke-width': w, ...(dash ? { 'stroke-dasharray': dash } : {}) }, dash ? { o: 0 } : { d: 0 });
+  dash ? show(l, t0, .4) : draw(l, t0, .6);
+  return l;
+};
+function ruleBox(p, parts, label, y, color, t0, w = 1000, size = 46) {
+  const g = G(p, { o: 0, y: 14 });
+  mk('rect', { x: 800 - w / 2, y: y - 70, width: w, height: 150, rx: 22, fill: '#fff', stroke: color, 'stroke-width': 3 }, g);
+  M(g, parts, { x: 800, y: y + 4, size, fill: color });
+  T(g, label, { x: 800, y: y + 58, size: 30, weight: 700, fill: color, anchor: 'middle' });
+  tw(g, { o: 1, y: 0 }, t0, .6, out);
+  return g;
+}
+const sq = s => [s, E(2)];
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '2-3 畢氏定理', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '八年級上學期 · 第 2 章', 800, 200, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '2-3 畢氏定理', 800, 300, { size: 84, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const A = [640, 420], C = [640, 720], B = [1040, 720];
+    const t = rtri(scene, A, B, C); show(t, m('tri', .2), .6);
+    const l1 = word(scene, '股', 600, 585, { size: 40, fill: VY, weight: 700 }), l2 = word(scene, '股', 840, 775, { size: 40, fill: VY, weight: 700 });
+    show(l1, m('legs', .3), .4); show(l2, m('legs', .6), .4);
+    const l3 = word(scene, '斜邊', 900, 545, { size: 40, fill: AG, weight: 700 });
+    show(l3, m('hyp', .3), .4);
+    const l4 = word(scene, '最長的一邊', 1160, 545, { size: 28, fill: COL.dim }); show(l4, m('hyp', 3), .4);
+    [g, t, l1, l2, l3, l4].forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['squares', '三邊上的正方形', (m, D) => {
+    const p = panel(0), u = 55;
+    const C = [640, 480], B = [640 + 4 * u, 480], A = [640, 480 - 3 * u];
+    // squares first (on the vertical leg 3 to the left, the horizontal leg 4 below, the hypotenuse outward), the triangle on top
+    const sa = G(p, { o: 0 }), sb = G(p, { o: 0 }), sc = G(p, { o: 0 });
+    poly(sa, [A, C, [C[0] - 3 * u, C[1]], [A[0] - 3 * u, A[1]]], { fill: LEG_F, stroke: VY, 'stroke-width': 2.5 });
+    for (let i = 1; i < 3; i++) { mk('path', { d: `M${C[0] - i * u} ${A[1]}V${C[1]}M${C[0] - 3 * u} ${A[1] + i * u}H${C[0]}`, stroke: '#b9cde8', 'stroke-width': 1.5 }, sa); }
+    poly(sb, [C, B, [B[0], B[1] + 4 * u], [C[0], C[1] + 4 * u]], { fill: LEG_F, stroke: VY, 'stroke-width': 2.5 });
+    for (let i = 1; i < 4; i++) { mk('path', { d: `M${C[0] + i * u} ${C[1]}V${C[1] + 4 * u}M${C[0]} ${C[1] + i * u}H${B[0]}`, stroke: '#b9cde8', 'stroke-width': 1.5 }, sb); }
+    const n = [3 * u, -4 * u];
+    poly(sc, [A, B, [B[0] + n[0], B[1] + n[1]], [A[0] + n[0], A[1] + n[1]]], { fill: HYP_F, stroke: AG, 'stroke-width': 2.5 });
+    const tf = G(p, { o: 0 });
+    poly(tf, [A, B, C], { fill: '#fffdf8' });
+    show(tf, .2, .5);
+    show(rtri(p, A, B, C, { lw: 6 }), .2, .5);
+    show(sa, m('a', .2), .5); show(sb, m('b', .2), .5); show(sc, m('c', .2), .5);
+    show(word(p, '3', C[0] + 20, C[1] - 1.5 * u + 10, { size: 30, fill: VY, weight: 700 }), m('a', .2), .3);
+    show(word(p, '4', C[0] + 2 * u, C[1] - 14, { size: 30, fill: VY, weight: 700 }), m('b', .2), .3);
+    show(word(p, '5', (A[0] + B[0]) / 2 - 10, (A[1] + B[1]) / 2 + 30, { size: 30, fill: AG, weight: 700 }), m('c', .2), .3);
+    show(word(p, '9', C[0] - 1.5 * u, C[1] - 1.5 * u + 14, { size: 48, fill: VY, weight: 700 }), m('a', 1.2), .4);
+    show(word(p, '16', C[0] + 2 * u, C[1] + 2 * u + 14, { size: 48, fill: VY, weight: 700 }), m('b', 1.2), .4);
+    show(word(p, '25', (A[0] + B[0]) / 2 + n[0] / 2, (A[1] + B[1]) / 2 + n[1] / 2 + 14, { size: 48, fill: AG, weight: 700 }), m('c', 1.2), .4);
+    const e = G(p, { o: 0 });
+    M(e, ['9 + 16 = 25'], { x: 1260, y: 470, size: 64 });
+    M(e, [sq('3'), ' + ', sq('4'), ' = ', sq('5')].flat(), { x: 1260, y: 570, size: 56, fill: COL.dim });
+    show(e, m('sum', .3), .5);
+  }],
+
+  ['proof', '拼圖證明', (m, D) => {
+    const p = panel(0), a = 120, b = 160, s = a + b;
+    const L = [160, 250], R = [620, 250];
+    const fig = (o) => {
+      const g = G(p, { o: 0 });
+      mk('rect', { x: o[0], y: o[1], width: s, height: s, fill: 'none', stroke: COL.chalk, 'stroke-width': 3 }, g);
+      return g;
+    };
+    const tri = (g, o, pts) => poly(g, pts.map(([x, y]) => [o[0] + x, o[1] + y]), { fill: '#efe9da', stroke: COL.chalk, 'stroke-width': 2.5 });
+    // left: the c² arrangement, kept still
+    const gl = fig(L);
+    poly(gl, [[a, 0], [s, a], [b, s], [0, b]].map(([x, y]) => [L[0] + x, L[1] + y]), { fill: HYP_F, stroke: AG, 'stroke-width': 3 });
+    [[[0, 0], [a, 0], [0, b]], [[s, 0], [a, 0], [s, a]], [[s, s], [s, a], [b, s]], [[0, s], [b, s], [0, b]]].forEach(t => tri(gl, L, t));
+    T(gl, 'c²', { x: L[0] + s / 2, y: L[1] + s / 2 + 16, size: 46, fill: AG, weight: 700, anchor: 'middle' });
+    // right: the same four triangles, moved to leave a² and b²
+    const gr = fig(R);
+    const sqA = poly(gr, [[0, 0], [a, 0], [a, a], [0, a]].map(([x, y]) => [R[0] + x, R[1] + y]), { fill: LEG_F, stroke: VY, 'stroke-width': 3 }, { o: 0 });
+    const sqB = poly(gr, [[a, a], [s, a], [s, s], [a, s]].map(([x, y]) => [R[0] + x, R[1] + y]), { fill: LEG_F, stroke: VY, 'stroke-width': 3 }, { o: 0 });
+    const tg = [[[0, 0], [a, 0], [0, b]], [[s, 0], [a, 0], [s, a]], [[s, s], [s, a], [b, s]], [[0, s], [b, s], [0, b]]].map(t => { const g = G(gr); tri(g, R, t); return g; });
+    const c2 = poly(gr, [[a, 0], [s, a], [b, s], [0, b]].map(([x, y]) => [R[0] + x, R[1] + y]), { fill: HYP_F, stroke: AG, 'stroke-width': 3 }, { o: 1 });
+    gr.insertBefore(c2, tg[0]);
+    const la = T(gr, 'a²', { x: R[0] + a / 2, y: R[1] + a / 2 + 14, size: 40, fill: VY, weight: 700, anchor: 'middle', o: 0 });
+    const lb = T(gr, 'b²', { x: R[0] + a + b / 2, y: R[1] + a + b / 2 + 14, size: 40, fill: VY, weight: 700, anchor: 'middle', o: 0 });
+    show(gl, m('big', .2), .5);
+    [[L, 'a', a / 2, -16], [L, 'b', a + b / 2, -16], [L, 'b', -22, b / 2 + 10], [L, 'a', -22, b + a / 2 + 10]].forEach(([o, t, x, y]) =>
+      show(word(p, t, o[0] + x, o[1] + y, { size: 30, fill: VY, weight: 700 }), m('big', 1), .4));
+    show(word(p, 'c', L[0] + 80, L[1] + 90, { size: 30, fill: AG, weight: 700 }), m('one', 1), .4);
+    show(gr, m('two', 0), .4);
+    hide(c2, m('two', .6), .4);
+    tw(tg[0], { y: a }, m('two', .9), 1);           // corner (0,0) → the lower-left rectangle
+    tw(tg[2], { x: -b }, m('two', 1.4), 1);         // corner (s,s) → the lower-left rectangle
+    tw(tg[3], { x: a, y: -b }, m('two', 1.9), 1);   // corner (0,s) → the upper-right rectangle
+    show(sqA, m('two', 3), .4); show(sqB, m('two', 3), .4); show(la, m('two', 3.3), .4); show(lb, m('two', 3.3), .4);
+    const eq = G(p, { o: 0 });
+    T(eq, '大正方形一樣大', { x: 1250, y: 330, size: 30, fill: COL.dim, anchor: 'middle' });
+    T(eq, '四個三角形一樣', { x: 1250, y: 380, size: 30, fill: COL.dim, anchor: 'middle' });
+    M(eq, [...sq('a'), ' + ', ...sq('b'), ' = ', ...sq('c')], { x: 1250, y: 490, size: 64, fill: SG });
+    show(eq, m('eq', .3), .6);
+  }],
+
+  ['theorem', '畢氏定理', (m, D) => {
+    const p = panel(0);
+    ruleBox(p, [...sq('a'), ' + ', ...sq('b'), ' = ', ...sq('c')], '直角三角形：兩股的平方和 = 斜邊的平方', 220, AG, m('rule', .3), 900, 60);
+    const A = [300, 470], C = [300, 720], B = [620, 720];
+    show(rtri(p, A, B, C), m('rule', 2), .5);
+    show(word(p, 'a', 270, 610, { size: 34, fill: VY, weight: 700 }), m('rule', 2.3), .3);
+    show(word(p, 'b', 460, 760, { size: 34, fill: VY, weight: 700 }), m('rule', 2.3), .3);
+    show(word(p, 'c', 485, 575, { size: 34, fill: AG, weight: 700 }), m('rule', 2.3), .3);
+    show(word(p, '求斜邊', 760, 505, { size: 34, fill: AG, anchor: 'start', weight: 700 }), m('form', .3), .4);
+    show(M(p, [...sq('c'), ' = ', ...sq('a'), ' + ', ...sq('b')], { x: 900, y: 520, size: 52, anchor: 'start', o: 0 }), m('form', .3), .4);
+    show(word(p, '求股', 760, 625, { size: 34, fill: VY, anchor: 'start', weight: 700 }), m('form', 3.5), .4);
+    show(M(p, [...sq('a'), ' = ', ...sq('c'), ' − ', ...sq('b')], { x: 900, y: 640, size: 52, anchor: 'start', o: 0 }), m('form', 3.5), .4);
+  }],
+
+  ['q1', '隨堂練習', (m) => {
+    const p = panel(0);
+    const fig = (ox, a, b, la, lb, lc) => {
+      const C = [ox, 480], A = [ox, 480 - a], B = [ox + b, 480];
+      show(rtri(p, A, B, C), .3, .5);
+      show(word(p, la, ox - 34, 480 - a / 2 + 10, { size: 32, fill: VY, weight: 700 }), .5, .3);
+      show(word(p, lb, ox + b / 2, 525, { size: 32, fill: VY, weight: 700 }), .5, .3);
+      show(word(p, lc, ox + b / 2 + 30, 480 - a / 2 - 14, { size: 32, fill: AG, weight: 700 }), .5, .3);
+    };
+    fig(330, 180, 240, '6', '8', '?');
+    fig(1000, 120, 288, '5', '?', '13');
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-side', prompt: ['求出直角三角形中「?」的長度。'],
+    build: blanks([
+      { parts: ['兩股 6 和 8，斜邊 = ', { box: '10' }], why: '斜邊的平方 = 6² + 8² = 36 + 64 = 100，斜邊 = 10。', hint: '求斜邊：兩股的平方相加。',
+        fx: solWork([
+          { note: '斜邊的平方 = 兩股平方和', m: [...sq('6'), ' + ', ...sq('8'), ' = 36 + 64 = 100'] },
+          { m: ['斜邊 = 10'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['斜邊 13、一股 5，另一股 = ', { box: '12' }], why: '另一股的平方 = 13² − 5² = 169 − 25 = 144，另一股 = 12。', hint: '求股：斜邊平方減另一股平方。',
+        fx: solWork([
+          { note: '股的平方 = 斜邊平方 − 另一股平方', m: [...sq('13'), ' − ', ...sq('5'), ' = 169 − 25 = 144'] },
+          { m: ['另一股 = 12'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['findLeg', '已知斜邊求股', (m, D) => {
+    const p = panel(0);
+    const C = [260, 700], A = [260, 700 - 8 * 26], B = [260 + 15 * 26, 700];
+    show(rtri(p, A, B, C), m('eq', .3), .5);
+    show(word(p, '8', 230, 610, { size: 34, fill: VY, weight: 700 }), m('eq', .6), .3);
+    show(word(p, 'x', 455, 745, { size: 36, fill: VX, weight: 700 }), m('eq', .6), .3);
+    show(word(p, '17', 480, 570, { size: 34, fill: AG, weight: 700 }), m('eq', .6), .3);
+    const L = [
+      [['x', E(2), ' = ', ...sq('17'), ' − ', ...sq('8')], 'sq', .3],
+      [['= 289 − 64'], 'calc', .3],
+      [['= 225'], 'calc', 2.5],
+      [['x = 15'], 'ans', 1.5],
+    ];
+    L.forEach(([parts, k, dt], i) => show(M(p, parts, { x: 820, y: 260 + i * 120, size: 60, anchor: 'start', fill: i === 3 ? VX : COL.chalk, o: 0 }), m(k, dt), .4));
+    show(word(p, '15 × 15 = 225，邊長取正數', 820, 760, { size: 28, fill: SG, anchor: 'start', weight: 700 }), m('ans', 3), .4);
+  }],
+
+  ['triples', '畢氏數', (m, D) => {
+    const p = panel(0);
+    const T4 = [['3, 4, 5', '9 + 16 = 25', 't1'], ['6, 8, 10', '36 + 64 = 100', 't2'], ['5, 12, 13', '25 + 144 = 169', 't3'], ['8, 15, 17', '64 + 225 = 289', 't4']];
+    T4.forEach(([t, c, k], i) => {
+      const x = 260 + i * 360, g = G(p, { o: 0, y: 20 });
+      mk('rect', { x: x - 150, y: 270, width: 300, height: 230, rx: 24, fill: '#fff', stroke: i === 1 ? VY : AG, 'stroke-width': 3 }, g);
+      M(g, [t], { x, y: 370, size: 52, fill: i === 1 ? VY : AG });
+      M(g, [c], { x, y: 450, size: 30, fill: COL.dim });
+      tw(g, { o: 1, y: 0 }, m(k, .1), .5, out);
+    });
+    show(word(p, '3, 4, 5 的 2 倍', 620, 560, { size: 28, fill: VY, weight: 700 }), m('t2', 1), .4);
+    show(pill(p, '三邊都是整數的直角三角形', 800, 700, AG, { size: 32 }), m('t4', 2.5), .5);
+  }],
+
+  ['q2', '隨堂練習', (m) => {
+    const p = panel(0);
+    show(M(p, [R('20'), ' = ', R('4 × 5'), ' = 2', R('5')], { x: 800, y: 330, size: 64, fill: COL.dim, o: 0 }), .4, .5);
+    show(word(p, '最簡根式：根號裡沒有能開方的因數', 800, 430, { size: 30, fill: SG, weight: 700 }), .8, .4);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-root', prompt: ['兩股長如下，求斜邊，並化成最簡根式。'],
+    build: blanks([
+      { parts: ['兩股 2 和 4，斜邊 = ', R('20'), ' = ', { box: '2' }, '√', { box: '5' }], why: '2² + 4² = 4 + 16 = 20；20 = 4 × 5，所以 √20 = 2√5。', hint: '20 = 4 × 5，4 可以開方。',
+        fx: solWork([
+          { note: '斜邊的平方', m: [...sq('2'), ' + ', ...sq('4'), ' = 4 + 16 = 20'] },
+          { note: '20 = 4 × 5，斜邊', m: [R('20'), ' = ', R('4 × 5'), ' = 2', R('5')], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['兩股 3 和 6，斜邊 = ', R('45'), ' = ', { box: '3' }, '√', { box: '5' }], why: '3² + 6² = 9 + 36 = 45；45 = 9 × 5，所以 √45 = 3√5。', hint: '45 = 9 × 5，9 可以開方。',
+        fx: solWork([
+          { note: '斜邊的平方', m: [...sq('3'), ' + ', ...sq('6'), ' = 9 + 36 = 45'] },
+          { note: '45 = 9 × 5，斜邊', m: [R('45'), ' = ', R('9 × 5'), ' = 3', R('5')], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['iso', '等腰三角形的高', (m, D) => {
+    const p = panel(0), k = 22;
+    const A = [440, 760 - 12 * k], B = [440 - 5 * k, 760], C = [440 + 5 * k, 760], H = [440, 760];
+    const g = G(p, { o: 0 });
+    poly(g, [A, B, C], { fill: '#f3eee2', stroke: COL.chalk, 'stroke-width': 4 });
+    show(g, m('eq', .3), .5);
+    show(word(p, '13', 330, 600, { size: 34, fill: VY, weight: 700 }), m('eq', .8), .3);
+    show(word(p, '13', 550, 600, { size: 34, fill: VY, weight: 700 }), m('eq', .8), .3);
+    show(word(p, '10', 440, 815, { size: 34, weight: 700 }), m('eq', 1.6), .3);
+    lineAt(p, A, H, VX, m('h', .3), 4, '10 8');
+    show(rmark(p, H, A, C, 18, VX), m('h', 1), .3);
+    show(word(p, '5', 385, 795, { size: 28, fill: SG, weight: 700 }), m('h', 2.5), .3);
+    show(word(p, '5', 495, 795, { size: 28, fill: SG, weight: 700 }), m('h', 2.5), .3);
+    show(word(p, 'h', 462, 660, { size: 34, fill: VX, weight: 700 }), m('h', 1.2), .3);
+    show(M(p, ['h', E(2), ' = ', ...sq('13'), ' − ', ...sq('5'), ' = 169 − 25 = 144'], { x: 760, y: 360, size: 50, anchor: 'start', o: 0 }), m('calc', .3), .4);
+    show(M(p, ['h = 12'], { x: 760, y: 470, size: 58, anchor: 'start', fill: VX, o: 0 }), m('calc', 5.5), .4);
+    show(word(p, '面積', 760, 595, { size: 36, fill: OK, anchor: 'start', weight: 700 }), m('area', .3), .4);
+    show(M(p, ['= 10 × 12 ÷ 2 = 60'], { x: 860, y: 610, size: 50, anchor: 'start', fill: OK, o: 0 }), m('area', .3), .4);
+  }],
+
+  ['q3', '隨堂練習', (m) => {
+    const p = panel(0);
+    // a ladder against a wall
+    const W = [420, 140], F = [420, 520], Lb = [420 + 7 * 16, 520], Lt = [420, 520 - 24 * 15];
+    const g = G(p, { o: 0 });
+    mk('path', { d: `M${W[0]} ${W[1]}V${F[1]}M300 ${F[1]}H700`, stroke: COL.chalk, 'stroke-width': 4 }, g);
+    mk('path', { d: `M${Lb[0]} ${Lb[1]}L${Lt[0] + 6} ${Lt[1]}`, stroke: AG, 'stroke-width': 7 }, g);
+    T(g, '25', { x: 520, y: 330, size: 30, fill: AG, weight: 700, anchor: 'middle' });
+    T(g, '7', { x: 476, y: 556, size: 30, fill: VY, weight: 700, anchor: 'middle' });
+    T(g, '?', { x: 390, y: 350, size: 34, fill: VX, weight: 700, anchor: 'middle' });
+    show(g, .3, .5);
+    const r = G(p, { o: 0 });
+    mk('rect', { x: 920, y: 230, width: 360, height: 150, fill: '#f3eee2', stroke: COL.chalk, 'stroke-width': 4 }, r);
+    mk('path', { d: 'M920 380L1280 230', stroke: AG, 'stroke-width': 5 }, r);
+    T(r, '12', { x: 1100, y: 420, size: 30, fill: VY, weight: 700, anchor: 'middle' });
+    T(r, '5', { x: 1305, y: 315, size: 30, fill: VY, weight: 700, anchor: 'middle' });
+    T(r, '?', { x: 1085, y: 290, size: 34, fill: VX, weight: 700, anchor: 'middle' });
+    show(r, .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-life', prompt: ['梯子長 25 公尺，底端離牆 7 公尺；長方形長 12、寬 5。'],
+    build: blanks([
+      { parts: ['梯子頂端離地 ', { box: '24' }, ' 公尺'], why: '25² − 7² = 625 − 49 = 576 = 24²，所以是 24 公尺。', hint: '梯子是斜邊，牆和地面互相垂直。',
+        fx: solWork([
+          { note: '梯子是斜邊', m: [...sq('25'), ' − ', ...sq('7'), ' = 625 − 49 = 576'] },
+          { m: ['高 = 24'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['長方形的對角線長 ', { box: '13' }], why: '12² + 5² = 144 + 25 = 169 = 13²。', hint: '對角線把長方形分成兩個直角三角形。',
+        fx: solWork([
+          { note: '長、寬是兩股', m: [...sq('12'), ' + ', ...sq('5'), ' = 144 + 25 = 169'] },
+          { m: ['對角線 = 13'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['axis', '水平線與鉛垂線上的距離', (m, D) => {
+    const p = panel(0);
+    const [X, Y] = cgrid(p, 460, 520, 56, [-4, 5], [-3, 5], .2);
+    gpt(p, X(-3), Y(2), 'A(−3, 2)', m('h', .5), VX, 0, -24);
+    gpt(p, X(4), Y(2), 'B(4, 2)', m('h', .9), VX, 0, -24);
+    lineAt(p, [X(-3), Y(2)], [X(4), Y(2)], VY, m('h', 2.5), 6);
+    show(M(p, ['AB = 4 − (−3) = 7'], { x: 1000, y: 300, size: 52, anchor: 'start', fill: VY, o: 0 }), m('h', 6), .4);
+    show(word(p, 'y 坐標相同：x 坐標相減', 1000, 220, { size: 30, fill: SG, anchor: 'start', weight: 700 }), m('h', 3.5), .4);
+    gpt(p, X(1), Y(-2), 'C(1, −2)', m('v', .3), AG, 70, 10);
+    gpt(p, X(1), Y(4), 'D(1, 4)', m('v', .6), AG, 60, -10);
+    lineAt(p, [X(1), Y(-2)], [X(1), Y(4)], AG, m('v', 2), 6);
+    show(M(p, ['CD = 4 − (−2) = 6'], { x: 1000, y: 560, size: 52, anchor: 'start', fill: AG, o: 0 }), m('v', 5), .4);
+    show(word(p, 'x 坐標相同：y 坐標相減', 1000, 480, { size: 30, fill: SG, anchor: 'start', weight: 700 }), m('v', 3), .4);
+  }],
+
+  ['dist', '兩點的距離', (m, D) => {
+    const p = panel(0);
+    const [X, Y] = cgrid(p, 300, 700, 52, [-3, 5], [-1, 10], .2);
+    const A = [X(-2), Y(1)], B = [X(4), Y(9)], C = [X(4), Y(1)];
+    gpt(p, A[0], A[1], 'A(−2, 1)', m('pts', 2), VX, -10, 40);
+    gpt(p, B[0], B[1], 'B(4, 9)', m('pts', 5), VX, 0, -22);
+    lineAt(p, A, B, AG, m('tri', .2), 5);
+    lineAt(p, A, C, VY, m('tri', .8), 5);
+    lineAt(p, C, B, VY, m('tri', 1.2), 5);
+    show(rmark(p, C, A, B, 20, VY), m('tri', 1.6), .3);
+    gpt(p, C[0], C[1], 'C(4, 1)', m('tri', 1.6), VY, 60, 36);
+    show(word(p, '6', (A[0] + C[0]) / 2, A[1] + 40, { size: 32, fill: VY, weight: 700 }), m('legs', 2.2), .3);
+    show(word(p, '8', C[0] + 30, (C[1] + B[1]) / 2, { size: 32, fill: VY, weight: 700 }), m('legs', 4.5), .3);
+    show(M(p, ['4 − (−2) = 6'], { x: 900, y: 260, size: 48, anchor: 'start', fill: VY, o: 0 }), m('legs', .3), .4);
+    show(M(p, ['9 − 1 = 8'], { x: 900, y: 350, size: 48, anchor: 'start', fill: VY, o: 0 }), m('legs', 3), .4);
+    show(M(p, ['AB', E(2), ' = ', ...sq('6'), ' + ', ...sq('8'), ' = 100'], { x: 900, y: 480, size: 52, anchor: 'start', o: 0 }), m('hyp', .3), .4);
+    show(M(p, ['AB = 10'], { x: 900, y: 590, size: 60, anchor: 'start', fill: AG, o: 0 }), m('hyp', 4.5), .4);
+  }],
+
+  ['formula', '兩點距離公式', (m, D) => {
+    const p = panel(0);
+    show(M(p, ['A(', 'x₁', ', ', 'y₁', ')、B(', 'x₂', ', ', 'y₂', ')'], { x: 800, y: 200, size: 50, o: 0 }), .2, .4);
+    ruleBox(p, ['AB = ', R('(x₁ − x₂)² + (y₁ − y₂)²')], 'x 坐標差的平方 + y 坐標差的平方，再開根號', 370, AG, m('rule', .5), 1100, 56);
+    show(M(p, ['(−2 − 4)', E(2), ' = (4 − (−2))', E(2), ' = 36'], { x: 800, y: 620, size: 50, o: 0 }), m('note', .5), .4);
+    show(pill(p, '誰減誰都可以，平方後一樣', 800, 740, SG, { size: 32 }), m('note', 2), .5);
+  }],
+
+  ['q4', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-dist', prompt: ['求兩點的距離。'],
+    build: blanks([
+      { parts: ['A(1, 2)、B(6, 14)：AB = ', { box: '13' }], why: 'x 坐標差 5、y 坐標差 12；5² + 12² = 25 + 144 = 169，AB = 13。', hint: '先算 x 坐標的差、y 坐標的差。',
+        fx: solWork([
+          { note: 'x 坐標差、y 坐標差', m: ['6 − 1 = 5,   14 − 2 = 12'] },
+          { m: ['AB', E(2), ' = ', ...sq('5'), ' + ', ...sq('12'), ' = 169'] },
+          { m: ['AB = 13'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['C(−1, 3)、D(2, −1)：CD = ', { box: '5' }], why: 'x 坐標差 3、y 坐標差 4；3² + 4² = 25，CD = 5。', hint: '2 − (−1) = 3，3 − (−1) = 4。',
+        fx: solWork([
+          { note: 'x 坐標差、y 坐標差', m: ['2 − (−1) = 3,   3 − (−1) = 4'] },
+          { m: ['CD', E(2), ' = ', ...sq('3'), ' + ', ...sq('4'), ' = 25'] },
+          { m: ['CD = 5'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['直角三角形：兩股的平方和 = 斜邊的平方', 'w1', [...sq('a'), ' + ', ...sq('b'), ' = ', ...sq('c')], AG],
+      ['已知兩邊求第三邊；常見畢氏數', 'w2', ['3, 4, 5    5, 12, 13    8, 15, 17'], VY],
+      ['兩點距離：x 坐標差、y 坐標差當兩股', 'w3', ['AB = ', R('(x₁ − x₂)² + (y₁ − y₂)²')], OK],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-side', prompt: ['求直角三角形的邊長，根號要化成最簡根式。'],
+    build: blanks([
+      { parts: ['兩股 9 和 12，斜邊 = ', { box: '15' }], why: '9² + 12² = 81 + 144 = 225 = 15²。', hint: '兩股平方相加。',
+        fx: solWork([
+          { m: [...sq('9'), ' + ', ...sq('12'), ' = 81 + 144 = 225'] },
+          { m: ['斜邊 = 15'], ok: true },
+        ], { col: 0, of: 3 }) },
+      { parts: ['斜邊 25、一股 24，另一股 = ', { box: '7' }], why: '25² − 24² = 625 − 576 = 49 = 7²。', hint: '斜邊平方減另一股平方。',
+        fx: solWork([
+          { m: [...sq('25'), ' − ', ...sq('24'), ' = 625 − 576 = 49'] },
+          { m: ['另一股 = 7'], ok: true },
+        ], { col: 1, of: 3 }) },
+      { parts: ['兩股 2 和 6，斜邊 = ', { box: '2' }, '√', { box: '10' }], why: '2² + 6² = 4 + 36 = 40；40 = 4 × 10，所以 √40 = 2√10。', hint: '40 = 4 × 10。',
+        fx: solWork([
+          { m: [...sq('2'), ' + ', ...sq('6'), ' = 40'] },
+          { note: '40 = 4 × 10，斜邊', m: [R('40'), ' = ', R('4 × 10'), ' = 2', R('10')], ok: true },
+        ], { col: 2, of: 3 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 2 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-dist', prompt: ['等腰三角形兩腰 17、底 16；坐標平面上 P(−3, −2)、Q(5, 4)。'],
+    build: blanks([
+      { parts: ['底邊上的高 = ', { box: '15' }], why: '高把底邊平分成 8 和 8；17² − 8² = 289 − 64 = 225，高 = 15。', hint: '高把底邊平分，一半是 8。',
+        fx: solWork([
+          { note: '底邊的一半是 8', m: [...sq('17'), ' − ', ...sq('8'), ' = 289 − 64 = 225'] },
+          { m: ['高 = 15'], ok: true },
+        ], { col: 0, of: 3 }) },
+      { parts: ['面積 = ', { box: '120' }], why: '16 × 15 ÷ 2 = 120。', hint: '底 × 高 ÷ 2。',
+        fx: solWork([
+          { m: ['16 × 15 ÷ 2 = 120'], ok: true },
+        ], { col: 1, of: 3 }) },
+      { parts: ['PQ = ', { box: '10' }], why: 'x 坐標差 8、y 坐標差 6；8² + 6² = 100，PQ = 10。', hint: '5 − (−3) = 8，4 − (−2) = 6。',
+        fx: solWork([
+          { m: ['5 − (−3) = 8,   4 − (−2) = 6'] },
+          { m: ['PQ', E(2), ' = 64 + 36 = 100'] },
+          { m: ['PQ = 10'], ok: true },
+        ], { col: 2, of: 3 }) },
+    ]),
+  }], done, '本節練習 · 第 2 組，共 2 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-1 平方根與近似值 — 國中數學八上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261211a"></script>
+<script src="../meis.js?v=20261211a"></script>
+<link rel="stylesheet" href="../practice.css?v=20261211a">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 2-1 平方根與近似值. Beat table and decisions: books/math8a/chapters/ch04.md.
+// Roots use the engine's R(x): M(p, [R('20')]), $m(R('11')), R(F(9, 25)); a power inside a root is a Unicode superscript, R('7²').
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 4, title: '2-1 平方根與近似值', minutes: 8, language: 'zh-TW', next: '../ch05/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '八年級上學期 · 第 2 章', chapterComplete: '2-1 完成' });
+
+const VX = '#6b46c1';    // roots, square roots
+const VY = '#1f6fc5';    // side lengths, the integers a root lies between
+const CT = '#137a73';    // the number under the root, areas
+const AG = '#c0397a';    // the result to stress
+const SG = COL.task;     // questions, the thing to watch
+const OK = '#2f8a4a';    // holds, answers
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const pill = (p, str, x, y, color, { size = 34, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+const mth = (p, parts, x, y, { size = 60, fill = COL.chalk, anchor = 'middle' } = {}) => M(p, parts, { x, y, size, fill, anchor, o: 0 });
+// a framed rule: a rounded box around a line of maths
+const ruleBox = (p, parts, x, y, color, { size = 54, w = 760 } = {}) => {
+  const g = G(p, { o: 0 });
+  mk('rect', { x: x - w / 2, y: y - size * 1.05, width: w, height: size * 1.75, rx: 22, fill: '#fff', stroke: color, 'stroke-width': 4 }, g);
+  M(g, parts, { x, y, size, fill: color });
+  return g;
+};
+// a square of side s px with its bottom-left corner at (x, y), filled with the area colour; label inside, side label below
+function square(p, x, y, s, inside, side, { grid = 0, fill = CT, sideFill = VY, size = 40 } = {}) {
+  const g = G(p, { o: 0 });
+  mk('rect', { x, y: y - s, width: s, height: s, fill: fill, 'fill-opacity': .14, stroke: fill, 'stroke-width': 4 }, g);
+  for (let i = 1; i < grid; i++) {
+    mk('path', { d: `M${x + i * s / grid} ${y - s}V${y}M${x} ${y - i * s / grid}H${x + s}`, stroke: fill, 'stroke-width': 1.5, 'stroke-opacity': .45 }, g);
+  }
+  if (inside) T(g, inside, { x: x + s / 2, y: y - s / 2 + size * .35, size: size * .8, fill, weight: 700, anchor: 'middle' });
+  if (side) M(g, [].concat(side), { x: x + s / 2, y: y + size * 1.25, size, fill: sideFill });
+  return g;
+}
+// a number line from v0 to v1 (tick every `step`), one unit = u px, v0 at x = x0; drawn in at t0. Returns X(v).
+function numLine(p, y, t0, { v0 = 0, v1 = 6, u = 200, x0 = 180, step = 1, every = 1, digits = 0 } = {}) {
+  const X = v => x0 + (v - v0) * u, g = G(p, { o: 0 });
+  mk('path', { d: `M${X(v0) - 30} ${y}H${X(v1) + 34}`, stroke: COL.chalk, 'stroke-width': 3 }, g);
+  mk('path', { d: `M${X(v1) + 22} ${y - 10}L${X(v1) + 36} ${y}L${X(v1) + 22} ${y + 10}`, stroke: COL.chalk, 'stroke-width': 3, fill: 'none' }, g);
+  const n = Math.round((v1 - v0) / step);
+  for (let i = 0; i <= n; i++) {
+    const v = v0 + i * step, big = i % every === 0;
+    mk('path', { d: `M${X(v)} ${y - (big ? 11 : 7)}V${y + (big ? 11 : 7)}`, stroke: COL.chalk, 'stroke-width': big ? 2.5 : 1.6 }, g);
+    if (big) M(g, [v.toFixed(digits)], { x: X(v), y: y + 48, size: 30, fill: COL.dim });
+  }
+  show(g, t0, .5);
+  return X;
+}
+// a highlighted stretch of the line from a to b
+const stretch = (p, a, b, y, color, t0) => {
+  const ln = path(p, `M${a} ${y}H${b}`, { stroke: color, 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-opacity': .5 }, { d: 0 });
+  draw(ln, t0, .6);
+  return ln;
+};
+// a point on the line with a label above
+function mark(p, x, y, parts, color, t0, size = 44, dy = -36) {
+  const g = G(p, { o: 0 });
+  mk('circle', { cx: x, cy: y, r: 12, fill: color }, g);
+  M(g, [].concat(parts), { x, y: y + dy, size, fill: color });
+  show(g, t0, .4);
+  return g;
+}
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '2-1 平方根與近似值', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '八年級上學期 · 第 2 章', 800, 160, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '2-1 平方根與近似值', 800, 260, { size: 84, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const els = [g];
+    const s9 = square(scene, 260, 720, 240, '面積 9', '3', { grid: 3 });
+    show(s9, m('sq9', .2), .5); els.push(s9);
+    const s2 = square(scene, 640, 720, 113, '面積 2', '?', { size: 34 });
+    show(s2, m('sq2', .2), .5); els.push(s2);
+    const r1 = mth(scene, ['1.4', E('2'), ' = 1.96 < 2'], 1150, 470, { size: 54 }), r2 = mth(scene, ['1.5', E('2'), ' = 2.25 > 2'], 1150, 570, { size: 54 });
+    show(r1, m('try', .3), .4); show(r2, m('try', 3.5), .4); els.push(r1, r2);
+    const pl = pill(scene, '邊長要用新的符號表示', 1150, 700, SG, { size: 32 });
+    show(pl, m('sym', .2), .5); els.push(pl);
+    els.forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['root', '根號', (m, D) => {
+    const p = panel(0);
+    const sq = square(p, 260, 720, 340, '面積 2', [R('2')], { size: 56, sideFill: VX });
+    show(sq, m('sym', .1), .5);
+    show(mth(p, [R('2')], 1080, 280, { size: 110, fill: VX }), m('sym', .4), .5);
+    show(word(p, '讀作「根號二」', 1080, 360, { size: 32, fill: COL.dim }), m('sym', 1.5), .4);
+    show(mth(p, ['(', R('2'), ')', E('2'), ' = 2'], 1080, 500, { size: 72 }), m('sq', .3), .5);
+    show(word(p, '邊長的平方 = 面積', 1080, 570, { size: 28, fill: CT, weight: 700 }), m('sq', 1.5), .4);
+    show(ruleBox(p, ['(', R('a'), ')', E('2'), ' = a'], 1080, 730, VX, { size: 56, w: 520 }), m('gen', .5), .5);
+    show(word(p, '面積 a 的正方形，邊長是 √a', 1080, 640, { size: 30, fill: COL.dim }), m('gen', .2), .4);
+  }],
+
+  ['q1', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-sq', prompt: ['根號的平方，填入答案。'],
+    build: blanks([
+      { parts: ['(', R('13'), ')', E('2'), ' = ', { box: '13' }], why: '√13 是面積 13 的正方形邊長，平方就是面積 13。', hint: '(√a)² = a。',
+        fx: solWork([
+          { note: '面積 13 的正方形，邊長是 √13', m: ['(', R('13'), ')', E('2'), ' = 13'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(', R('2.5'), ')', E('2'), ' = ', { box: '2.5' }], why: '(√a)² = a，所以 (√2.5)² = 2.5。', hint: '(√a)² = a。',
+        fx: solWork([
+          { note: '(√a)² = a', m: ['(', R('2.5'), ')', E('2'), ' = 2.5'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['compare', '比較大小', (m, D) => {
+    const p = panel(0);
+    const a = square(p, 160, 560, 127, '面積 2', [R('2')], { size: 36, sideFill: VX }), b = square(p, 360, 560, 201, '面積 5', [R('5')], { size: 36, sideFill: VX });
+    show(a, m('sq', .2), .4); show(b, m('sq', .6), .4);
+    show(mth(p, [R('5'), ' > ', R('2')], 1050, 300, { size: 76, fill: VX }), m('sq', 3.5), .5);
+    show(ruleBox(p, ['a > b > 0  →  ', R('a'), ' > ', R('b')], 1050, 490, SG, { size: 52, w: 660 }), m('rule', .4), .5);
+    show(mth(p, [R('46'), ' < ', R('49'), ' < ', R('50')], 800, 720, { size: 64 }), m('ex', .5), .5);
+    show(mth(p, ['= 7'], 870, 800, { size: 44, fill: AG }), m('ex', 7.5), .4);
+  }],
+
+  ['perfect', '完全平方數', (m, D) => {
+    const p = panel(0);
+    show(mth(p, [R('49'), ' = ', R('7²'), ' = 7'], 520, 190, { size: 60 }), m('sq49', .5), .5);
+    show(ruleBox(p, [R('a²'), ' = a'], 1150, 175, VX, { size: 50, w: 360 }), m('gen', .4), .5);
+    show(word(p, 'a 為正數', 1150, 255, { size: 26, fill: COL.dim }), m('gen', 1.2), .4);
+    show(word(p, '完全平方數：1、4、9、16、25、36、49、64、81、100、…', 800, 345, { size: 34, fill: CT, weight: 600 }), m('list', .3), .5);
+    show(mth(p, ['784 = 2', E('4'), ' × 7', E('2'), ' = (2', E('2'), ' × 7)', E('2')], 800, 480, { size: 58 }), m('fac', .5), .5);
+    show(mth(p, [R('784'), ' = 2', E('2'), ' × 7 = 28'], 800, 590, { size: 58, fill: VX }), m('fac', 10), .5);
+    show(mth(p, [R(F(9, 25)), ' = ', F(3, 5)], 800, 740, { size: 64 }), m('frac', .4), .5);
+  }],
+
+  ['q2', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-perfect', prompt: ['求值。'],
+    build: blanks([
+      { parts: [R('576'), ' = ', { box: '24' }], why: '576 = 2⁶ × 3² = (2³ × 3)²，所以 √576 = 24。', hint: '先寫成標準分解式。',
+        fx: solWork([
+          { note: '標準分解式', m: ['576 = 2', E('6'), ' × 3', E('2'), ' = (2', E('3'), ' × 3)', E('2')] },
+          { m: [R('576'), ' = 2', E('3'), ' × 3 = 24'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: [R('1.21'), ' = ', { box: '1.1' }], why: '1.1² = 1.21，所以 √1.21 = 1.1。', hint: '哪個數的平方是 1.21？',
+        fx: solWork([
+          { note: '1.1 的平方是 1.21', m: ['1.1', E('2'), ' = 1.21'] },
+          { m: [R('1.21'), ' = 1.1'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['estimate', '估計根號的大小', (m, D) => {
+    const p = panel(0);
+    show(mth(p, ['4', E('2'), ' = 16  <  20  <  25 = 5', E('2')], 800, 220, { size: 60 }), m('sq', .4), .5);
+    show(mth(p, ['4 < ', R('20'), ' < 5'], 800, 370, { size: 76, fill: VX }), m('between', .5), .5);
+    const X = numLine(p, 640, m('line', 0), { v0: 0, v1: 6, u: 190, x0: 200 });
+    stretch(p, X(4), X(5), 640, VY, m('line', .8));
+    mark(p, X(Math.sqrt(20)), 640, [R('20')], VX, m('line', 1.8));
+  }],
+
+  ['approx', '十分逼近法', (m, D) => {
+    const p = panel(0);
+    show(mth(p, ['4.4', E('2'), ' = 19.36 < 20'], 480, 170, { size: 52 }), m('int', .3), .4);
+    show(mth(p, ['4.5', E('2'), ' = 20.25 > 20'], 1120, 170, { size: 52 }), m('int', 3.5), .4);
+    show(mth(p, ['4.4 < ', R('20'), ' < 4.5'], 480, 290, { size: 60, fill: VY }), m('tenth', .4), .5);
+    show(mth(p, ['4.45', E('2'), ' = 19.8025 < 20'], 1120, 290, { size: 52, fill: AG }), m('half', 3), .5);
+    const X = numLine(p, 560, m('int', 0), { v0: 4, v1: 5, u: 1100, x0: 210, step: .1, digits: 1 });
+    stretch(p, X(4.4), X(4.5), 560, VY, m('tenth', 1));
+    stretch(p, X(4.45), X(4.5), 560, AG, m('half', 9));
+    mark(p, X(4.45), 560, ['4.45'], AG, m('half', .5), 26, 82);
+    mark(p, X(Math.sqrt(20)), 560, [R('20')], VX, m('round', .2), 44, -44);
+    show(ruleBox(p, [R('20'), ' ≒ 4.5'], 800, 770, OK, { size: 56, w: 400 }), m('round', 1.2), .5);
+    show(word(p, '四捨五入到小數第一位', 800, 680, { size: 28, fill: OK, weight: 700 }), m('round', 1.2), .4);
+  }],
+
+  ['q3', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-approx', prompt: ['已知 3.3² = 10.89、3.4² = 11.56、3.35² = 11.2225。'],
+    build: blanks([
+      { parts: [{ box: '3' }, ' < ', R('11'), ' < ', { box: '4' }], why: '3² = 9 < 11 < 16 = 4²，所以 3 < √11 < 4。', hint: '11 在哪兩個完全平方數之間？',
+        fx: solWork([
+          { note: '11 夾在 9 和 16 之間', m: ['3', E('2'), ' = 9 < 11 < 16 = 4', E('2')] },
+          { m: ['3 < ', R('11'), ' < 4'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['四捨五入到小數第一位：', R('11'), ' ≒ ', { box: '3.3' }], why: '3.3² = 10.89 < 11 < 11.2225 = 3.35²，所以 3.3 < √11 < 3.35，約為 3.3。', hint: '看 3.35² 比 11 大還是小。',
+        fx: solWork([
+          { note: '3.3² < 11 < 3.35²', m: ['3.3 < ', R('11'), ' < 3.35'] },
+          { m: [R('11'), ' ≒ 3.3'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['sqroot', '平方根', (m, D) => {
+    const p = panel(0);
+    show(mth(p, ['(', R('2'), ')', E('2'), ' = 2'], 500, 190, { size: 60 }), m('two', .2), .4);
+    show(mth(p, ['(−', R('2'), ')', E('2'), ' = 2'], 1100, 190, { size: 60 }), m('two', 2.5), .4);
+    show(pill(p, 'b² = a 時，b 是 a 的平方根', 800, 320, SG, { size: 32 }), m('def', .3), .5);
+    show(word(p, '2 的平方根', 520, 470, { size: 38, weight: 700, anchor: 'end' }), m('pm', .2), .4);
+    show(mth(p, ['±', R('2')], 570, 478, { size: 72, fill: VX, anchor: 'start' }), m('pm', 6), .5);
+    show(word(p, '正平方根', 920, 445, { size: 26, fill: COL.dim, anchor: 'start' }), m('pm', 1.5), .4);
+    show(mth(p, [R('2')], 1060, 452, { size: 40, fill: VX, anchor: 'start' }), m('pm', 1.5), .4);
+    show(word(p, '負平方根', 920, 505, { size: 26, fill: COL.dim, anchor: 'start' }), m('pm', 3.2), .4);
+    show(mth(p, ['−', R('2')], 1060, 512, { size: 40, fill: VX, anchor: 'start' }), m('pm', 3.2), .4);
+    show(word(p, '9 的平方根', 520, 630, { size: 38, weight: 700, anchor: 'end' }), m('nine', .2), .4);
+    show(mth(p, ['±3'], 570, 638, { size: 64, fill: VX, anchor: 'start' }), m('nine', 1), .4);
+    show(word(p, '0 的平方根：0', 520, 760, { size: 36, weight: 700, anchor: 'end' }), m('zero', .2), .4);
+    show(word(p, '負數沒有平方根', 620, 760, { size: 36, weight: 700, fill: SG, anchor: 'start' }), m('zero', 2.5), .4);
+  }],
+
+  ['q4', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-sqroot', prompt: ['寫出平方根。'],
+    build: blanks([
+      { parts: ['196 的平方根是 ±', { box: '14' }], why: '14² = 196、(−14)² = 196，平方根是 ±14。', hint: '哪個正數的平方是 196？',
+        fx: solWork([
+          { note: '14 和 −14 的平方都是 196', m: ['14', E('2'), ' = (−14)', E('2'), ' = 196'] },
+          { m: ['±14'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['1.44 的平方根是 ±', { box: '1.2' }], why: '1.2² = 1.44，平方根是 ±1.2。', hint: '12² = 144。',
+        fx: solWork([
+          { note: '1.2 和 −1.2 的平方都是 1.44', m: ['1.2', E('2'), ' = (−1.2)', E('2'), ' = 1.44'] },
+          { m: ['±1.2'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['面積 a 的正方形邊長是 √a；a > b > 0 時 √a > √b', 'w1', ['(', R('a'), ')', E('2'), ' = a'], VX],
+      ['完全平方數用標準分解式求值；其他的用十分逼近法求近似值', 'w2', [R('784'), ' = 28      ', R('20'), ' ≒ 4.5'], CT],
+      ['正數有正、負兩個平方根；0 的平方根是 0；負數沒有平方根', 'w3', ['9 的平方根：±3'], OK],
+    ];
+    items.forEach(([str, mk_, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      if (i === 2) T(g, '9 的平方根是 ±3', { x: 210, y: 82, size: 40, fill: color, weight: 600 });
+      else M(g, ex, { x: 210, y: 82, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mk_), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-value', prompt: ['求值與估計。'],
+    build: blanks([
+      { parts: [R('1764'), ' = ', { box: '42' }], why: '1764 = 2² × 3² × 7²，所以 √1764 = 2 × 3 × 7 = 42。', hint: '先寫成標準分解式。',
+        fx: solWork([
+          { note: '標準分解式', m: ['1764 = 2', E('2'), ' × 3', E('2'), ' × 7', E('2')] },
+          { m: [R('1764'), ' = 2 × 3 × 7 = 42'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: [{ box: '8' }, ' < ', R('70'), ' < ', { box: '9' }], why: '8² = 64 < 70 < 81 = 9²，所以 8 < √70 < 9。', hint: '70 在哪兩個完全平方數之間？',
+        fx: solWork([
+          { note: '70 夾在 64 和 81 之間', m: ['8', E('2'), ' = 64 < 70 < 81 = 9', E('2')] },
+          { m: ['8 < ', R('70'), ' < 9'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 3 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-approx', prompt: ['已知 2.2² = 4.84、2.3² = 5.29、2.25² = 5.0625，填入答案。'],
+    build: blanks([
+      { parts: ['四捨五入到小數第一位：', R('5'), ' ≒ ', { box: '2.2' }], why: '2.2² = 4.84 < 5 < 5.0625 = 2.25²，所以 2.2 < √5 < 2.25，約為 2.2。', hint: '看 2.25² 比 5 大還是小。',
+        fx: solWork([
+          { note: '2.2² < 5 < 2.25²', m: ['2.2 < ', R('5'), ' < 2.25'] },
+          { m: [R('5'), ' ≒ 2.2'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['若 5 是 3x + 1 的正平方根，x = ', { box: '8' }], why: '5² = 3x + 1，25 = 3x + 1，x = 8。', hint: '5 的平方等於 3x + 1。',
+        fx: solWork([
+          { note: '5 的平方等於 3x + 1', m: ['3x + 1 = 25'] },
+          ['3x = 24'],
+          { m: ['x = 8'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 2 組，共 3 組') }],
+
+  ['final3', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-meaning', prompt: ['下面哪一個說法是正確的？'],
+    build: choice([
+      ['49 的平方根是 7'],
+      [$m(R('16'), ' = ±4')],
+      ['−9 的平方根是 ±3'],
+      [$m('(−5)', E('2')), ' 的平方根是 ±5'],
+    ], 3, '(−5)² = 25，25 的平方根是 ±5。', [
+      '49 的平方根有兩個：±7。',
+      '√16 只表示正平方根，√16 = 4。',
+      '任何數的平方都不是負數，−9 沒有平方根。',
+      null,
+    ]),
+  }], done, '本節練習 · 第 3 組，共 3 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

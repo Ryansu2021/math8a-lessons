@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2-2 根式的運算 — 國中數學八上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/math.js"></script>
+<script src="../solve.js?v=20261211a"></script>
+<script src="../meis.js?v=20261211a"></script>
+<link rel="stylesheet" href="../practice.css?v=20261211a">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 2-2 根式的運算. Beat table and decisions: books/math8a/chapters/ch05.md.
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 5, title: '2-2 根式的運算', minutes: 8, language: 'zh-TW', next: '../ch06/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '八年級上學期 · 第 2 章', chapterComplete: '2-2 完成' });
+
+const VX = '#6b46c1';    // √3-like radicals, the main thing
+const VY = '#1f6fc5';    // a second kind of radical (√2)
+const CT = '#137a73';    // coefficients, whole-number parts
+const AG = '#c0397a';    // the perfect square taken out of the root
+const SG = COL.task;     // rules, questions
+const OK = '#2f8a4a';    // answers
+const NO = '#d14b2b';    // not allowed / not simplest
+
+/* ---------- chapter drawing helpers ---------- */
+const r = x => R(String(x));
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const pill = (p, str, x, y, color, { size = 32, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// a line of maths built from segments: parts array | { m: parts, c } | { fr: [top parts, bottom parts], c };
+// baseline at y, left end at x (or centred). Hidden until shown; returns the group with _w.
+function mline(p, segs, x, y, { size = 60, fill = COL.chalk, anchor = 'start', o = 0 } = {}) {
+  const g = G(p, { x, y, o }), inner = G(g);
+  let cx = 0;
+  for (const s0 of segs) {
+    const s = Array.isArray(s0) ? { m: s0 } : (s0.m || s0.fr) ? s0 : { m: [s0] };   // a bare part (string, R, F, E) is a segment of its own
+    const c = s.c || fill;
+    if (s.fr) {
+      const flat = q => q.flatMap(x => x && x.m ? x.m : [x]);   // inside a fraction the parts share one colour
+      const f = frac(inner, flat(s.fr[0]), flat(s.fr[1]), cx + size * .06, -size * .3, undefined, { size: size * .78, fill: c });
+      put(f.g, { o: 1 });
+      cx += f.w + size * .12;
+    } else {
+      const e = M(inner, s.m, { x: cx, y: 0, size, fill: c, anchor: 'start' });
+      cx += e._w;
+    }
+  }
+  if (anchor !== 'start') put(inner, { x: anchor === 'middle' ? -cx / 2 : -cx });
+  g._w = cx;
+  return g;
+}
+// lines chained left to right on one baseline, each shown at its own time: [[segs, t0], ...]; returns the right end
+function chain(p, x, y, steps, opts = {}) {
+  let cx = x;
+  for (const [segs, t0] of steps) { const e = mline(p, segs, cx, y, opts); show(e, t0, .45); cx += e._w; }
+  return cx;
+}
+const L = (p, segs, x, y, t0, opts) => { const e = mline(p, segs, x, y, opts); show(e, t0, .45); return e; };
+// a law in a box: the formula and, under it, the conditions
+function ruleBox(p, parts, label, y, color, t0, w = 760) {
+  const g = G(p, { o: 0, y: 14 });
+  mk('rect', { x: 800 - w / 2, y: y - 76, width: w, height: 158, rx: 22, fill: '#fff', stroke: color, 'stroke-width': 3 }, g);
+  M(g, parts, { x: 800, y: y + 4, size: 52, fill: color });
+  T(g, label, { x: 800, y: y + 60, size: 28, weight: 700, fill: color, anchor: 'middle' });
+  tw(g, { o: 1, y: 0 }, t0, .6, out);
+  return g;
+}
+const mark = (p, ok, x, y, t0, size = 44) => show(word(p, ok ? '✓' : '✗', x, y, { size, fill: ok ? OK : NO, weight: 700 }), t0, .3);
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '2-2 根式的運算', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '八年級上學期 · 第 2 章', 800, 190, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '2-2 根式的運算', 800, 290, { size: 84, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const els = [g];
+    [[[r(2), ' + ', r(3)], 420], [[r(3), ' × ', r(7)], 800], [[r(8), ' − 1'], 1180]].forEach(([parts, x], i) => {
+      const e = M(scene, parts, { x, y: 500, size: 64, fill: VX, o: 0 });
+      show(e, m('ex', .3 + i * .8), .4); els.push(e);
+    });
+    const lb = word(scene, '含有根號的算式：根式', 800, 590, { size: 32, fill: SG, weight: 700 });
+    show(lb, m('ex', 3), .4); els.push(lb);
+    els.push(L(scene, [[r(2), ' × ', r(5), ' = '], { m: ['?'], c: SG }], 800, 750, m('q', 4.5), { size: 72, anchor: 'middle' }));
+    els.forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['mul', '根式的乘法', (m, D) => {
+    const p = panel(0);
+    L(p, [['(', r(2), ' × ', r(5), ')', E(2), ' = (', r(2), ')', E(2), ' × (', r(5), ')', E(2)]], 260, 190, m('sq', .3));
+    L(p, [['= 2 × 5 = 10']], 330, 300, m('sq', 5.5));
+    L(p, [{ m: [r(2), ' × ', r(5), ' = ', r(10)], c: VX }], 260, 450, m('so', .3), { size: 72 });
+    show(word(p, '10 的正平方根', 800, 440, { size: 32, fill: SG, weight: 700, anchor: 'start' }), m('so', 2.5), .4);
+    ruleBox(p, [r('a'), ' × ', r('b'), ' = ', r('ab')], 'a ≥ 0，b ≥ 0', 660, SG, m('rule', .3));
+  }],
+
+  ['mul2', '係數與根號分開乘', (m, D) => {
+    const p = panel(0);
+    chain(p, 260, 220, [[[r(3), ' × ', r(12)], m('a', .3)], [[' = ', r(36)], m('a', 2.5)], [[' = ', { m: ['6'], c: OK }], m('a', 4)]]);
+    L(p, [{ m: ['2'], c: CT }, { m: [r(3)], c: VX }, ' × ', { m: ['4'], c: CT }, { m: [r(5)], c: VX }], 260, 420, m('b', .3));
+    show(pill(p, '係數乘係數、根號乘根號', 1060, 410, SG), m('b', 2), .4);
+    L(p, ['= ', { m: ['(2 × 4)'], c: CT }, ' × ', { m: [r('3 × 5')], c: VX }], 330, 550, m('b', 5));
+    L(p, [{ m: ['= 8', r(15)], c: OK }], 330, 680, m('b', 10.5));
+  }],
+
+  ['div', '根式的除法', (m, D) => {
+    const p = panel(0);
+    ruleBox(p, [r('a'), ' ÷ ', r('b'), ' = ', R(F('a', 'b'))], 'a ≥ 0，b > 0', 190, SG, m('rule', .3));
+    chain(p, 260, 440, [[[r(35), ' ÷ ', r(5)], m('a', .3)], [[' = ', R(F(35, 5)), ' = '], m('a', 2)], [[{ m: [r(7)], c: OK }], m('a', 3.2)]]);
+    L(p, [{ m: ['6'], c: CT }, { m: [r(10)], c: VX }, ' ÷ ', { m: ['2'], c: CT }, { m: [r(2)], c: VX }], 260, 600, m('b', .3));
+    chain(p, 330, 730, [[['= ', { m: ['(6 ÷ 2)'], c: CT }, ' × ', { m: [r('10 ÷ 2')], c: VX }], m('b', 2.5)], [[' = ', { m: ['3', r(5)], c: OK }], m('b', 6.5)]]);
+  }],
+
+  ['q1', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-muldiv', prompt: ['算算看，填入答案。'],
+    build: blanks([
+      { parts: [r(2), ' × ', r(8), ' = ', { box: '4' }], why: '√2 × √8 = √16 = 4。', hint: '先把根號裡的數相乘。',
+        fx: solWork([
+          { note: '根號裡相乘', m: [r(2), ' × ', r(8), ' = ', r(16)] },
+          { m: ['= 4'], ok: true },
+        ], { col: 0, of: 3 }) },
+      { parts: [r(48), ' ÷ ', r(3), ' = ', { box: '4' }], why: '√48 ÷ √3 = √16 = 4。', hint: '先把根號裡的數相除。',
+        fx: solWork([
+          { note: '根號裡相除', m: [r(48), ' ÷ ', r(3), ' = ', r(16)] },
+          { m: ['= 4'], ok: true },
+        ], { col: 1, of: 3 }) },
+      { parts: ['3', r(2), ' × 2', r(7), ' = ', { box: '6' }, ' √', { box: '14' }], why: '係數 3 × 2 = 6，根號 √2 × √7 = √14，答案 6√14。', hint: '係數乘係數、根號乘根號。',
+        fx: solWork([
+          { note: '係數乘係數、根號乘根號', m: ['(3 × 2) × ', r('2 × 7')] },
+          { m: ['= 6', r(14)], ok: true },
+        ], { col: 2, of: 3 }) },
+    ]),
+  }], done) }],
+
+  ['simp', '化簡根式', (m, D) => {
+    const p = panel(0);
+    L(p, [[r(12), ' = '], { m: ['?'], c: SG }], 260, 200, m('q', .2), { size: 64 });
+    L(p, [[r(12), ' = ', R('2² × 3')]], 260, 340, m('fac', .3), { size: 64 });
+    show(pill(p, '2² 是完全平方數', 1100, 330, AG), m('fac', 1.2), .4);
+    L(p, ['= ', { m: ['2'], c: AG }, { m: [r(3)], c: VX }], 330, 480, m('out', .3), { size: 64 });
+    L(p, [{ m: [R('2²'), ' = 2'], c: AG }], 1000, 480, m('out', 1.5), { size: 52 });
+    show(word(p, '拿到根號外', 1180, 472, { size: 30, fill: AG, weight: 700, anchor: 'start' }), m('out', 2), .4);
+    chain(p, 260, 660, [[[r(72), ' = ', R('6² × 2')], m('more', .3)], [[' = ', { m: ['6'], c: AG }, { m: [r(2)], c: VY }], m('more', 3.5)]], { size: 64 });
+  }],
+
+  ['simplest', '最簡根式', (m, D) => {
+    const p = panel(0);
+    const box = G(p, { o: 0 });
+    mk('rect', { x: 300, y: 110, width: 1000, height: 330, rx: 24, fill: '#fff', stroke: VX, 'stroke-width': 3 }, box);
+    T(box, '最簡根式', { x: 360, y: 180, size: 44, weight: 700, fill: VX });
+    ['① 根號裡沒有完全平方的因數', '② 根號裡沒有分數或小數', '③ 分母沒有根號'].forEach((s, i) =>
+      T(box, s, { x: 380, y: 250 + i * 60, size: 34, weight: 600 }));
+    M(box, ['2', r(3)], { x: 1130, y: 300, size: 80, fill: OK });
+    T(box, '✓', { x: 1240, y: 300, size: 48, weight: 700, fill: OK });
+    show(box, m('def', .3), .5);
+    const items = [[[r(18)], '18 = 3² × 2', 420], [[R(F(1, 2))], '根號裡有分數', 800], [[{ fr: [['2'], [r(3)]] }], '分母有根號', 1180]];
+    items.forEach(([segs, cap, x], i) => {
+      const t0 = m('not', .3 + i * 1.3);
+      L(p, segs, x, 640, t0, { size: 72, anchor: 'middle' });
+      mark(p, false, x + 120, 632, t0 + .4);
+      show(word(p, cap, x, 770, { size: 28, fill: COL.dim, weight: 600 }), t0 + .5, .4);
+    });
+  }],
+
+  ['rat', '分母有理化', (m, D) => {
+    const p = panel(0);
+    chain(p, 240, 300, [
+      [[{ fr: [['2'], [r(6)]] }], m('eq', .2)],
+      [[' = ', { fr: [['2 × ', { m: [r(6)], c: SG }], [r(6), ' × ', { m: [r(6)], c: SG }]] }], m('mul', .3)],
+      [[' = ', { fr: [['2', r(6)], [{ m: ['6'], c: AG }]] }], m('den', .3)],
+      [[' = ', { fr: [[r(6)], ['3']], c: OK }], m('ans', 1.5)],
+    ], { size: 72 });
+    show(word(p, '分子、分母同乘以 √6', 800, 480, { size: 32, fill: SG, weight: 700 }), m('mul', 1.2), .4);
+    show(word(p, '√6 × √6 = 6，分母變成整數', 800, 540, { size: 30, fill: AG, weight: 600 }), m('den', 1), .4);
+    show(pill(p, '分母有理化', 800, 680, VX, { size: 36 }), m('name', .2), .5);
+  }],
+
+  ['fracroot', '根號裡有小數或分數', (m, D) => {
+    const p = panel(0);
+    chain(p, 240, 290, [
+      [[r('0.8')], m('eq', .4)],
+      [[' = ', R(F(4, 5))], m('a', 2)],
+      [[' = ', { fr: [[r(4)], [r(5)]] }], m('a', 5.5)],
+      [[' = ', { fr: [['2'], [r(5)]] }], m('a', 8)],
+    ], { size: 72 });
+    chain(p, 330, 560, [
+      [[' = ', { fr: [['2 × ', r(5)], [r(5), ' × ', r(5)]] }], m('b', .3)],
+      [[' = ', { fr: [['2', r(5)], ['5']], c: OK }], m('b', 2.5)],
+    ], { size: 72 });
+    show(word(p, '先把小數化成分數', 1180, 420, { size: 30, fill: SG, weight: 700 }), m('a', 1), .4);
+    show(word(p, '再分母有理化', 1180, 560, { size: 30, fill: SG, weight: 700 }), m('b', 1), .4);
+  }],
+
+  ['q2', '隨堂練習', () => {
+    const p = panel(0);
+    [[[r(50)], '⑴', 400], [[{ fr: [['6'], [r(3)]] }], '⑵', 800], [[r(45)], '⑶', 1200]].forEach(([segs, lb, x], i) => {
+      show(word(p, lb, x, 210, { size: 36, fill: SG, weight: 700 }), .3 + i * .3, .4);
+      L(p, segs, x, 340, .3 + i * .3, { size: 80, anchor: 'middle' });
+    });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-simplest', prompt: ['把上面三個根式化成最簡根式。'],
+    build: blanks([
+      { parts: ['⑴  ', r(50), ' = ', { box: '5' }, ' √', { box: '2' }], why: '50 = 5² × 2，所以 √50 = 5√2。', hint: '找 50 裡面最大的完全平方因數。',
+        fx: solWork([
+          { note: '50 = 5² × 2', m: [r(50), ' = ', R('5² × 2')] },
+          { m: ['= 5', r(2)], ok: true },
+        ], { col: 0, of: 3 }) },
+      { parts: ['⑵  = ', { box: '2' }, ' √', { box: '3' }], why: '分子、分母同乘以 √3：6√3 ÷ 3 = 2√3。', hint: '分子、分母同乘以 √3。',
+        fx: solWork([
+          { note: '分子、分母同乘以 √3，分母變成 3', m: ['6', r(3), ' ÷ 3'] },
+          { m: ['= 2', r(3)], ok: true },
+        ], { col: 1, of: 3 }) },
+      { parts: ['⑶  ', r(45), ' = ', { box: '3' }, ' √', { box: '5' }], why: '45 = 3² × 5，所以 √45 = 3√5。', hint: '45 = 9 × 5。',
+        fx: solWork([
+          { note: '45 = 3² × 5', m: [r(45), ' = ', R('3² × 5')] },
+          { m: ['= 3', r(5)], ok: true },
+        ], { col: 2, of: 3 }) },
+    ]),
+  }], done) }],
+
+  ['like', '同類方根', (m, D) => {
+    const p = panel(0);
+    show(word(p, '化成最簡根式後，根號裡的數相同 → 同類方根', 800, 190, { size: 38, weight: 700 }), m('def', .3), .5);
+    [[['2', r(3)], 430], [['−', r(3)], 800], [[F(1, 2), r(3)], 1170]].forEach(([parts, x], i) =>
+      show(M(p, parts, { x, y: 380, size: 80, fill: VX, o: 0 }), m('ex', .3 + i * 1.3), .4));
+    show(word(p, '都是 √3 的同類方根', 800, 490, { size: 32, fill: VX, weight: 700 }), m('ex', 5), .4);
+    show(M(p, ['2x', '      ', '−x'], { x: 800, y: 660, size: 64, fill: VY, o: 0 }), m('x', .3), .4);
+    show(word(p, '就像同類項', 800, 750, { size: 30, fill: COL.dim, weight: 600 }), m('x', 1), .4);
+  }],
+
+  ['add', '根式的加減', (m, D) => {
+    const p = panel(0);
+    chain(p, 220, 190, [
+      [[{ m: ['2'], c: CT }, { m: [r(3)], c: VX }, ' + ', { m: ['5'], c: CT }, { m: [r(3)], c: VX }], m('a', .3)],
+      [[' = ', { m: ['(2 + 5)'], c: CT }, { m: [r(3)], c: VX }, ' = ', { m: ['7', r(3)], c: OK }], m('a', 4.5)],
+    ]);
+    chain(p, 220, 360, [
+      [[r(12), ' + ', r(27)], m('b', .3)],
+      [[' = ', { m: ['2', r(3)], c: VX }, ' + ', { m: ['3', r(3)], c: VX }], m('c', .5)],
+      [[' = ', { m: ['5', r(3)], c: OK }], m('d', .3)],
+    ]);
+    show(pill(p, '先化成最簡根式', 1160, 470, SG), m('c', 1), .4);
+    const e = chain(p, 220, 620, [[[{ m: [r(2)], c: VY }, ' + ', { m: [r(3)], c: VX }], m('e', .3)]]);
+    show(word(p, '✗  不是同類方根，不能合併', e + 50, 610, { size: 34, fill: NO, weight: 700, anchor: 'start' }), m('e', 1.5), .4);
+  }],
+
+  ['q3', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-addsub', prompt: ['先化成最簡根式，再合併。'],
+    build: blanks([
+      { parts: [r(18), ' + ', r(8), ' = ', { box: '5' }, ' √', { box: '2' }], why: '√18 = 3√2，√8 = 2√2，合併成 5√2。', hint: '18 = 3² × 2，8 = 2² × 2。',
+        fx: solWork([
+          { note: '先化成最簡根式', m: [r(18), ' + ', r(8), ' = 3', r(2), ' + 2', r(2)] },
+          { m: ['= 5', r(2)], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: [r(75), ' − ', r(12), ' = ', { box: '3' }, ' √', { box: '3' }], why: '√75 = 5√3，√12 = 2√3，相減得 3√3。', hint: '75 = 5² × 3，12 = 2² × 3。',
+        fx: solWork([
+          { note: '先化成最簡根式', m: [r(75), ' − ', r(12), ' = 5', r(3), ' − 2', r(3)] },
+          { m: ['= 3', r(3)], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['mixed', '分配律', (m, D) => {
+    const p = panel(0);
+    show(pill(p, '分配律', 1160, 250, SG, { size: 34 }), m('eq', .3), .4);
+    L(p, [[r(2), '(', r(8), ' + ', r(3), ')']], 280, 260, m('a', .3), { size: 64 });
+    L(p, [['= ', r(2), ' × ', r(8), ' + ', r(2), ' × ', r(3)]], 350, 400, m('a', 2.2), { size: 64 });
+    L(p, [['= ', r(16), ' + ', r(6)]], 350, 540, m('b', .3), { size: 64 });
+    L(p, ['= ', { m: ['4 + ', r(6)], c: OK }], 350, 680, m('c', .3), { size: 64 });
+  }],
+
+  ['formula', '乘法公式', (m, D) => {
+    const p = panel(0);
+    L(p, [['(', r(5), ' + ', r(2), ')(', r(5), ' − ', r(2), ')']], 220, 190, m('a', .3));
+    L(p, [{ m: ['(a + b)(a − b) = a', E(2), ' − b', E(2)], c: SG }], 1020, 190, m('a', 2.5), { size: 38 });
+    chain(p, 290, 310, [[[' = (', r(5), ')', E(2), ' − (', r(2), ')', E(2)], m('a2', .3)], [[' = 5 − 2 = ', { m: ['3'], c: OK }], m('a2', 1.8)]]);
+    L(p, [['(', r(3), ' + 1)', E(2)]], 220, 490, m('b', .3));
+    L(p, [{ m: ['(a + b)', E(2), ' = a', E(2), ' + 2ab + b', E(2)], c: SG }], 1020, 490, m('b', 2), { size: 38 });
+    L(p, [[' = 3 + 2', r(3), ' + 1']], 290, 610, m('b2', .3));
+    L(p, [' = ', { m: ['4 + 2', r(3)], c: OK }], 290, 730, m('b2', 3));
+  }],
+
+  ['conj', '分母是兩項', (m, D) => {
+    const p = panel(0);
+    chain(p, 220, 280, [
+      [[{ fr: [['1'], [r(3), ' − ', r(2)]] }], m('eq', .3)],
+      [[' = ', { fr: [[{ m: ['(', r(3), ' + ', r(2), ')'], c: SG }], ['(', r(3), ' − ', r(2), ')', { m: ['(', r(3), ' + ', r(2), ')'], c: SG }]] }], m('mul', .3)],
+    ], { size: 72 });
+    chain(p, 290, 540, [
+      [[' = ', { fr: [[r(3), ' + ', r(2)], [{ m: ['3 − 2'], c: AG }]] }], m('den', .3)],
+      [[' = ', { m: [r(3), ' + ', r(2)], c: OK }], m('ans', .3)],
+    ], { size: 72 });
+    show(pill(p, '分子、分母同乘以 √3 + √2', 800, 730, SG), m('mul', 1.2), .4);
+  }],
+
+  ['q4', '隨堂練習', () => {
+    const p = panel(0);
+    [[[['(', r(7), ' + 2)(', r(7), ' − 2)']], '⑴', 380, 52], [[['(', r(2), ' + 1)', E(2)]], '⑵', 800, 60], [[{ fr: [['2'], [r(3), ' + 1']] }], '⑶', 1220, 64]]
+      .forEach(([segs, lb, x, size], i) => {
+        show(word(p, lb, x, 210, { size: 36, fill: SG, weight: 700 }), .3 + i * .3, .4);
+        L(p, segs, x, 340, .3 + i * .3, { size, anchor: 'middle' });
+      });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-formula', prompt: ['用乘法公式化簡上面三式。'],
+    build: blanks([
+      { parts: ['⑴  = ', { box: '3' }], why: '平方差公式：(√7)² − 2² = 7 − 4 = 3。', hint: '(a + b)(a − b) = a² − b²。',
+        fx: solWork([
+          { note: '平方差公式', m: ['(', r(7), ')', E(2), ' − 2', E(2), ' = 7 − 4'] },
+          { m: ['= 3'], ok: true },
+        ], { col: 0, of: 3 }) },
+      { parts: ['⑵  = ', { box: '3' }, ' + ', { box: '2' }, ' √', { box: '2' }], why: '(√2)² + 2 × √2 × 1 + 1² = 2 + 2√2 + 1 = 3 + 2√2。', hint: '(a + b)² = a² + 2ab + b²。',
+        fx: solWork([
+          { note: '和的平方公式', m: ['(', r(2), ')', E(2), ' + 2 × ', r(2), ' × 1 + 1', E(2)] },
+          ['= 2 + 2', r(2), ' + 1'],
+          { m: ['= 3 + 2', r(2)], ok: true },
+        ], { col: 1, of: 3 }) },
+      { parts: ['⑶  = √', { box: '3' }, ' − ', { box: '1' }], why: '分子、分母同乘以 √3 − 1，分母 (√3 + 1)(√3 − 1) = 2，所以 2(√3 − 1) ÷ 2 = √3 − 1。', hint: '分子、分母同乘以 √3 − 1。',
+        fx: solWork([
+          { note: '同乘以 √3 − 1，分母 3 − 1 = 2', m: ['2(', r(3), ' − 1) ÷ 2'] },
+          { m: ['= ', r(3), ' − 1'], ok: true },
+        ], { col: 2, of: 3 }) },
+    ]),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['乘除：根號和根號相乘除，係數和係數相乘除', 'w1', [r(2), ' × ', r(5), ' = ', r(10)], SG],
+      ['最簡根式：完全平方因數拿到根號外，分母有根號要有理化', 'w2', [r(12), ' = 2', r(3)], VX],
+      ['加減：先化成最簡根式，再合併同類方根', 'w3', [r(12), ' + ', r(27), ' = 5', r(3)], OK],
+    ];
+    items.forEach(([str, mk1, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 86, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mk1), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-muldiv', prompt: ['算算看，化成最簡根式。'],
+    build: blanks([
+      { parts: [r(3), ' × ', r(15), ' = ', { box: '3' }, ' √', { box: '5' }], why: '√3 × √15 = √45 = 3√5。', hint: '先相乘，再把 45 裡的 9 拿出來。',
+        fx: solWork([
+          { note: '根號裡相乘', m: [r(3), ' × ', r(15), ' = ', r(45)] },
+          { note: '45 = 3² × 5', m: ['= 3', r(5)], ok: true },
+        ], { col: 0, of: 3 }) },
+      { parts: [r(72), ' ÷ ', r(2), ' = ', { box: '6' }], why: '√72 ÷ √2 = √36 = 6。', hint: '先把根號裡的數相除。',
+        fx: solWork([
+          { note: '根號裡相除', m: [r(72), ' ÷ ', r(2), ' = ', r(36)] },
+          { m: ['= 6'], ok: true },
+        ], { col: 1, of: 3 }) },
+      { parts: [r(20), ' × ', r(5), ' = ', { box: '10' }], why: '√20 × √5 = √100 = 10。', hint: '先把根號裡的數相乘。',
+        fx: solWork([
+          { note: '根號裡相乘', m: [r(20), ' × ', r(5), ' = ', r(100)] },
+          { m: ['= 10'], ok: true },
+        ], { col: 2, of: 3 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 3 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-addsub', prompt: ['化簡並合併。'],
+    build: blanks([
+      { parts: ['2', r(5), ' + ', r(45), ' − ', r(20), ' = ', { box: '3' }, ' √', { box: '5' }], why: '√45 = 3√5，√20 = 2√5：2√5 + 3√5 − 2√5 = 3√5。', hint: '先把 √45、√20 化成最簡根式。',
+        fx: solWork([
+          { note: '先化成最簡根式', m: ['2', r(5), ' + 3', r(5), ' − 2', r(5)] },
+          { m: ['= 3', r(5)], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(', r(6), ' − ', r(2), ')', E(2), ' = ', { box: '8' }, ' − ', { box: '4' }, ' √', { box: '3' }], why: '6 − 2√12 + 2 = 8 − 4√3。', hint: '(a − b)² = a² − 2ab + b²。',
+        fx: solWork([
+          { note: '差的平方公式', m: ['6 − 2', r(12), ' + 2'] },
+          ['= 8 − 2 × 2', r(3)],
+          { m: ['= 8 − 4', r(3)], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 2 組，共 3 組') }],
+
+  ['final3', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-simplest', prompt: ['下面哪一個是最簡根式？'],
+    build: choice([
+      [$m(r(12))],
+      [$m('3', r(5))],
+      [$m(R(F(1, 2)))],
+      [$m(r('0.3'))],
+    ], 1, '3√5 的根號裡是 5：沒有完全平方的因數，也沒有分數或小數。', [
+      '12 = 2² × 3，√12 還能化成 2√3。',
+      null,
+      '根號裡有分數，還不是最簡根式。',
+      '根號裡有小數，還不是最簡根式。',
+    ]),
+  }], done, '本節練習 · 第 3 組，共 3 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

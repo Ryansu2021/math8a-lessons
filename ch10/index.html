@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-2 配方法與公式解 — 國中數學八上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261211a"></script>
+<script src="../meis.js?v=20261211a"></script>
+<link rel="stylesheet" href="../practice.css?v=20261211a">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 4-2 配方法與公式解. Beat table and decisions: books/math8a/chapters/ch10.md.
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 10, title: '4-2 配方法與公式解', minutes: 8, language: 'zh-TW', next: '../ch11/' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '八年級上學期 · 第 4 章', chapterComplete: '4-2 完成' });
+
+const VX = '#6b46c1';    // x terms, the unknown
+const VY = '#1f6fc5';    // the second term (b)
+const CT = '#137a73';    // constants
+const AG = '#c0397a';    // the number added to complete the square
+const SG = COL.task;     // notes, questions
+const OK = '#2f8a4a';    // answers
+const NO = '#d14b2b';    // no solution
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const pill = (p, str, x, y, color, { size = 32, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+// one line of maths built from coloured pieces: [[parts, fill], ...]; each piece may hold F() and R(). Hidden until shown.
+function seq(p, pieces, x, y, { size = 60, anchor = 'start' } = {}) {
+  const g = G(p, { o: 0 });
+  let cx = 0;
+  for (const [parts, fill] of pieces) {
+    const e = M(g, [].concat(parts), { x: cx, y: 0, size, fill: fill || COL.chalk, anchor: 'start' });
+    cx += e._w;
+  }
+  put(g, { x: anchor === 'middle' ? x - cx / 2 : anchor === 'end' ? x - cx : x, y });
+  g._w = cx;
+  return g;
+}
+// a built-up fraction whose top and bottom are math parts (radicals allowed); bar on the baseline's maths axis.
+function sfr(p, top, bot, x, y, { size = 60, fill = COL.chalk } = {}) {
+  const g = G(p, { x, y });
+  const mw = parts => { const e = M(g, [].concat(parts), { size, o: 0 }), w = e._w; e.remove(); return w; };
+  const w = Math.max(mw(top), mw(bot)) + size * .3, bar = -size * .3;
+  M(g, [].concat(top), { x: w / 2, y: bar - size * .3, size, fill });
+  M(g, [].concat(bot), { x: w / 2, y: bar + size * 1.0, size, fill });
+  path(g, `M0 ${bar}H${w}`, { stroke: fill, 'stroke-width': size * .05 });
+  g._w = w;
+  return g;
+}
+// "x = " followed by a built-up fraction, in one hidden group
+function xFrac(p, top, bot, x, y, { size = 60, fill = COL.chalk, lead = 'x = ' } = {}) {
+  const g = G(p, { o: 0 });
+  const a = M(g, [lead], { x: 0, y: 0, size, fill, anchor: 'start' });
+  const f = sfr(g, top, bot, a._w + size * .1, 0, { size, fill });
+  put(g, { x, y });
+  g._w = a._w + size * .1 + f._w;
+  return g;
+}
+const showAll = (els, t0, step = .1) => els.forEach((e, i) => show(e, t0 + i * step, .4));
+const note = (p, str, x, y, t0, color = SG) => show(word(p, str, x, y, { size: 30, fill: color, weight: 700, anchor: 'start' }), t0, .4);
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '4-2 配方法與公式解', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '八年級上學期 · 第 4 章', 800, 170, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '4-2 配方法與公式解', 800, 270, { size: 84, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    const l1 = seq(scene, [['x²', VX], [' − '], ['13', CT], [' = 0']], 800, 440, { anchor: 'middle', size: 72 });
+    const l2 = seq(scene, [['x²', VX], [' = '], ['13', CT]], 800, 560, { anchor: 'middle', size: 72 });
+    const l3 = seq(scene, [['x', VX], [' = ± '], [R(13), CT]], 800, 690, { anchor: 'middle', size: 72 });
+    show(l1, m('eq', .2), .5); show(l2, m('move', 1), .5); show(l3, m('ans', 2), .5);
+    const n = word(scene, '13 的平方根', 1180, 680, { size: 30, fill: SG, weight: 700, anchor: 'start' });
+    show(n, m('ans', 2.6), .4);
+    [g, l1, l2, l3, n].forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['sqroot', '利用平方根解方程式', (m, D) => {
+    const p = panel(0);
+    const L = [
+      [[['(x + 3)²', VX], [' = '], ['16', CT]], 'a'],
+      [[['x + 3', VX], [' = ±4']], 'a2'],
+      [[['x', VX], [' = −3 + 4 = 1']], 'a3'],
+      [[['x', VX], [' = −3 − 4 = −7']], 'a3'],
+    ];
+    L.forEach(([pc, k], i) => show(seq(p, pc, 160, 230 + i * 120, { size: 60 }), m(k, i === 3 ? 1.2 : .3), .5));
+    const R2 = [
+      [[['(x − 2)²', VX], [' = '], ['5', CT]], 'b'],
+      [[['x − 2', VX], [' = ± '], [R(5), CT]], 'b2'],
+      [[['x', VX], [' = 2 ± '], [R(5), CT]], 'b3'],
+    ];
+    R2.forEach(([pc, k], i) => show(seq(p, pc, 900, 230 + i * 120, { size: 60 }), m(k, .3), .5));
+    show(word(p, '開平方：正、負兩個平方根', 900, 640, { size: 30, fill: SG, weight: 700, anchor: 'start' }), m('a2', 1), .4);
+  }],
+
+  ['q1', '隨堂練習', () => {
+    const p = panel(0);
+    show(seq(p, [['(x − 1)²', VX], [' = '], ['9', CT]], 450, 330, { anchor: 'middle', size: 72 }), .3, .5);
+    show(seq(p, [['(x + 2)²', VX], [' = '], ['7', CT]], 1150, 330, { anchor: 'middle', size: 72 }), .6, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-root', prompt: ['用平方根的概念解方程式。'],
+    build: blanks([
+      { parts: ['(x − 1)² = 9      x = ', { box: '4' }, ' 或 x = ', { box: '-2' }], why: 'x − 1 = ±3，所以 x = 1 + 3 = 4，或 x = 1 − 3 = −2。', hint: 'x − 1 是 9 的平方根，正 3 或負 3。',
+        fx: solWork([
+          { note: '開平方', m: ['x − 1 = ±3'] },
+          ['x = 1 ± 3'],
+          { m: ['x = 4,  x = −2'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['(x + 2)² = 7      x = ', { box: '-2' }, ' ± √', { box: '7' }], why: 'x + 2 = ±√7，移項得 x = −2 ± √7。', hint: 'x + 2 是 7 的平方根。',
+        fx: solWork([
+          { note: '開平方', m: ['x + 2 = ± ', R(7)] },
+          { note: '移項', m: ['x = −2 ± ', R(7)], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['square', '用面積看配方', (m, D) => {
+    const p = panel(0);
+    const sx = 200, sy = 170, S = 280, h = 110;
+    const sqG = G(p, { o: 0 });
+    mk('rect', { x: sx, y: sy, width: S, height: S, fill: '#ece6f8', stroke: VX, 'stroke-width': 4 }, sqG);
+    M(sqG, ['x²'], { x: sx + S / 2, y: sy + S / 2 + 20, size: 60, fill: VX });
+    show(sqG, m('sq', .2), .5);
+    const dims = [word(p, 'x', sx + S / 2, sy - 20, { size: 40, fill: VX, weight: 700 }), word(p, 'x', sx - 30, sy + S / 2 + 12, { size: 40, fill: VX, weight: 700 })];
+    showAll(dims, m('sq', .8), .2);
+    // the 6x rectangle: two strips of width 3
+    const mkStrip = (x0, y0) => {
+      const g = G(p, { x: x0, y: y0, o: 0 });
+      mk('rect', { x: 0, y: 0, width: h, height: S, fill: '#dde9f8', stroke: VY, 'stroke-width': 4 }, g);
+      return g;
+    };
+    const A = mkStrip(sx + S, sy), B = mkStrip(sx + S + h, sy);
+    show(A, m('rect', .2), .5); show(B, m('rect', .2), .5);
+    const r6 = word(p, '6', sx + S + h, sy - 20, { size: 40, fill: VY, weight: 700 });
+    const lab6 = M(p, ['6x'], { x: sx + S + h, y: sy + S / 2 + 20, size: 56, fill: VY, o: 0 });
+    show(r6, m('rect', .8), .4); show(lab6, m('rect', .8), .4);
+    hide(r6, m('split', .2), .3); hide(lab6, m('split', .2), .3);
+    const dashed = path(p, `M${sx + S + h} ${sy}V${sy + S}`, { stroke: COL.chalk, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, { o: 0 });
+    show(dashed, m('split', .2), .3); hide(dashed, m('move', 0), .3);
+    const a3 = word(p, '3', sx + S + h / 2, sy - 20, { size: 40, fill: VY, weight: 700 }), b3 = word(p, '3', sx + S + h * 1.5, sy - 20, { size: 40, fill: VY, weight: 700 });
+    const aL = M(p, ['3x'], { x: sx + S + h / 2, y: sy + S / 2 + 18, size: 48, fill: VY, o: 0 }), bL = M(p, ['3x'], { x: sx + S + h * 1.5, y: sy + S / 2 + 18, size: 48, fill: VY, o: 0 });
+    showAll([a3, b3, aL, bL], m('split', .6), .1);
+    hide(b3, m('move', 0), .3); hide(bL, m('move', 0), .3);
+    tw(B, { x: sx + S, y: sy + S, r: 90 }, m('move', .2), 1.1, io);
+    const bL2 = M(p, ['3x'], { x: sx + S / 2, y: sy + S + h / 2 + 18, size: 48, fill: VY, o: 0 });
+    const b32 = word(p, '3', sx - 30, sy + S + h / 2 + 12, { size: 40, fill: VY, weight: 700 });
+    show(bL2, m('move', 1.4), .4); show(b32, m('move', 1.4), .4);
+    // the missing corner
+    const cx = sx + S, cy = sy + S;
+    const hole = path(p, `M${cx} ${cy}h${h}v${h}h${-h}Z`, { stroke: AG, 'stroke-width': 4, 'stroke-dasharray': '10 8', fill: 'none' }, { o: 0 });
+    show(hole, m('corner', .2), .4);
+    const qm = word(p, '?', cx + h / 2, cy + h / 2 + 16, { size: 48, fill: AG, weight: 700 });
+    show(qm, m('corner', .6), .3); hide(qm, m('fill', 0), .2);
+    const fillG = G(p, { o: 0 });
+    mk('rect', { x: cx, y: cy, width: h, height: h, fill: '#f6dbe8', stroke: AG, 'stroke-width': 4 }, fillG);
+    M(fillG, ['9'], { x: cx + h / 2, y: cy + h / 2 + 18, size: 52, fill: AG });
+    show(fillG, m('fill', .1), .5);
+    const big = path(p, `M${sx} ${sy}h${S + h}v${S + h}h${-(S + h)}Z`, { stroke: COL.chalk, 'stroke-width': 6, fill: 'none' }, { d: 0 });
+    draw(big, m('fill', 1.2), .9);
+    const xs = seq(p, [['x + 3', VX]], sx + (S + h) / 2, sy + S + h + 60, { anchor: 'middle', size: 44 });
+    show(xs, m('fill', 2), .4);
+    // the algebra beside it
+    show(seq(p, [['x²', VX], [' + '], ['6x', VY]], 900, 300, { size: 64 }), m('sq', .2), .5);
+    show(seq(p, [['x²', VX], [' + '], ['6x', VY], [' + '], ['9', AG]], 900, 440, { size: 64 }), m('fill', .3), .5);
+    show(seq(p, [[' = '], ['(x + 3)²', VX]], 1000, 560, { size: 64 }), m('fill', 2.2), .5);
+  }],
+
+  ['rule', '配成完全平方式', (m, D) => {
+    const p = panel(0);
+    show(seq(p, [['x²', VX], [' + '], ['6x', VY], [' + '], ['9', AG], [' = (x + 3)²']], 800, 230, { anchor: 'middle', size: 72 }), m('eq', .3), .5);
+    show(pill(p, '補上：一次項係數的一半，再平方', 800, 360, AG, { size: 32 }), m('half', .3), .5);
+    show(seq(p, [['6 ÷ 2 = 3', VY], ['      '], ['3² = 9', AG]], 800, 470, { anchor: 'middle', size: 56 }), m('half', 3), .5);
+    show(seq(p, [['x²', VX], [' − '], ['10x', VY], [' + '], ['25', AG], [' = (x − 5)²']], 800, 640, { anchor: 'middle', size: 72 }), m('ex', .3), .5);
+    show(seq(p, [['10 ÷ 2 = 5', VY], ['      '], ['5² = 25', AG]], 800, 750, { anchor: 'middle', size: 44 }), m('ex', 2.5), .5);
+  }],
+
+  ['q2', '隨堂練習', () => { panel(0); }, { ask: done => quiz(BAND, [{
+    id: 'c-fill', prompt: ['補上適當的常數，配成完全平方式。'],
+    build: blanks([
+      { parts: ['x² + 12x + ', { box: '36' }, ' = (x + ', { box: '6' }, ')²'], why: '12 的一半是 6，6² = 36。', hint: '一次項係數 12 的一半，再平方。',
+        fx: solWork([
+          { note: '一次項係數的一半', m: ['12 ÷ 2 = 6'] },
+          { note: '再平方', m: ['6² = 36'] },
+          { m: ['x² + 12x + 36 = (x + 6)²'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['x² − 4x + ', { box: '4' }, ' = (x − ', { box: '2' }, ')²'], why: '4 的一半是 2，2² = 4；一次項是負的，所以是 (x − 2)²。', hint: '4 的一半是 2；注意一次項是負的。',
+        fx: solWork([
+          { note: '一次項係數的一半', m: ['4 ÷ 2 = 2'] },
+          { note: '再平方', m: ['2² = 4'] },
+          { m: ['x² − 4x + 4 = (x − 2)²'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['complete', '配方法', (m, D) => {
+    const p = panel(0);
+    const L = [
+      [[['x²', VX], [' + '], ['6x', VY], [' − '], ['2', CT], [' = 0']], 'start', 0, null],
+      [[['x²', VX], [' + '], ['6x', VY], [' = '], ['2', CT]], 's1', .3, '常數項移到右邊'],
+      [[['x²', VX], [' + '], ['6x', VY], [' + '], ['9', AG], [' = '], ['2', CT], [' + '], ['9', AG]], 's2', .2, '兩邊同加 3² = 9'],
+      [[['(x + 3)²', VX], [' = '], ['11', CT]], 's3', .3, '配成完全平方'],
+      [[['x + 3', VX], [' = ± '], [R(11), CT]], 's4', .3, '開平方'],
+      [[['x', VX], [' = −3 ± '], [R(11), CT]], 's5', .3, '移項'],
+    ];
+    L.forEach(([pc, k, d, n], i) => {
+      const y = 170 + i * 110, t0 = k === 'start' ? .4 : m(k, d);
+      show(seq(p, pc, 300, y, { size: 58 }), t0, .5);
+      if (n) note(p, n, 1100, y - 8, t0 + .4);
+    });
+  }],
+
+  ['q3', '隨堂練習', () => {
+    const p = panel(0);
+    show(seq(p, [['x²', VX], [' + '], ['4x', VY], [' − '], ['1', CT], [' = 0']], 800, 330, { anchor: 'middle', size: 76 }), .3, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-complete', prompt: ['用配方法解 x² + 4x − 1 = 0。'],
+    build: blanks([
+      { parts: ['(x + ', { box: '2' }, ')² = ', { box: '5' }], why: 'x² + 4x = 1，兩邊同加 2² = 4：(x + 2)² = 5。', hint: '先移項，再兩邊同加 4 的一半的平方。' },
+      { parts: ['x = ', { box: '-2' }, ' ± √', { box: '5' }], why: 'x + 2 = ±√5，所以 x = −2 ± √5。', hint: '開平方以後，把 2 移到右邊。',
+        fx: solWork([
+          { note: '常數項移到右邊', m: ['x² + 4x = 1'] },
+          { note: '兩邊同加 2² = 4', m: ['x² + 4x + 4 = 1 + 4'] },
+          ['(x + 2)² = 5'],
+          { note: '開平方、移項', m: ['x = −2 ± ', R(5)], ok: true },
+        ]) },
+    ]),
+  }], done) }],
+
+  ['lead', '二次項係數不是 1', (m, D) => {
+    const p = panel(0);
+    const L = [
+      [[['3x²', VX], [' − '], ['12x', VY], [' + '], ['3', CT], [' = 0']], 'eq', .3, null],
+      [[['x²', VX], [' − '], ['4x', VY], [' + '], ['1', CT], [' = 0']], 'div', .4, '兩邊同除以 3'],
+      [[['x²', VX], [' − '], ['4x', VY], [' = '], ['−1', CT]], 's1', .3, '移項'],
+      [[['x²', VX], [' − '], ['4x', VY], [' + '], ['4', AG], [' = '], ['−1', CT], [' + '], ['4', AG]], 's2', .2, '兩邊同加 2² = 4'],
+      [[['(x − 2)²', VX], [' = '], ['3', CT]], 's2', 2.2, null],
+      [[['x', VX], [' = 2 ± '], [R(3), CT]], 's3', .3, '開平方、移項'],
+    ];
+    L.forEach(([pc, k, d, n], i) => {
+      const y = 170 + i * 110, t0 = m(k, d);
+      show(seq(p, pc, 300, y, { size: 58 }), t0, .5);
+      if (n) note(p, n, 1100, y - 8, t0 + .4);
+    });
+  }],
+
+  ['none', '重根與無解', (m, D) => {
+    const p = panel(0);
+    show(seq(p, [['(x + 1)²', VX], [' = '], ['0', CT]], 420, 240, { anchor: 'middle', size: 64 }), m('zero', .2), .5);
+    show(seq(p, [['x + 1', VX], [' = 0']], 420, 360, { anchor: 'middle', size: 64 }), m('zero', 2.5), .5);
+    show(seq(p, [['x', VX], [' = −1']], 420, 480, { anchor: 'middle', size: 64 }), m('zero', 4.5), .5);
+    show(pill(p, '重根：兩個根都是 −1', 420, 620, OK, { size: 32 }), m('zero', 6.5), .5);
+    show(seq(p, [['(x + 1)²', VX], [' = '], ['−4', NO]], 1180, 240, { anchor: 'middle', size: 64 }), m('neg', .2), .5);
+    show(word(p, '任何數的平方都不會是負數', 1180, 360, { size: 34, fill: COL.chalk, weight: 600 }), m('neg', 2.8), .4);
+    show(seq(p, [['(x + 1)²', VX], [' ≥ 0']], 1180, 480, { anchor: 'middle', size: 56 }), m('neg', 3.6), .5);
+    show(pill(p, '沒有解', 1180, 620, NO, { size: 32 }), m('neg', 6), .5);
+    show(path(p, 'M800 180V680', { stroke: '#e3dccb', 'stroke-width': 3 }, { o: 0 }), m('neg', 0), .3);
+  }],
+
+  ['formula', '公式解', (m, D) => {
+    const p = panel(0);
+    const sz = 62, x0 = 220;
+    const L = [
+      [['ax² + bx + c = 0'], null, null],
+      [['x² + ', F('b', 'a'), 'x + ', F('c', 'a'), ' = 0'], 's1', '兩邊同除以 a'],
+      [['x² + ', F('b', 'a'), 'x = −', F('c', 'a')], 's2', '常數項移到右邊'],
+      [['x² + ', F('b', 'a'), 'x + (', F('b', '2a'), ')² = −', F('c', 'a'), ' + (', F('b', '2a'), ')²'], 's3', '兩邊同加'],
+      [['(x + ', F('b', '2a'), ')² = ', F('b² − 4ac', '4a²')], 's4', '配方、通分'],
+    ];
+    L.forEach(([parts, k, n], i) => {
+      const y = 130 + i * 100, t0 = k ? m(k, .2) : .3;
+      show(M(p, parts, { x: x0, y, size: sz, anchor: 'start', fill: i === 0 ? VX : COL.chalk, o: 0 }), t0, .5);
+      if (n) note(p, n, 1180, y - 8, t0 + .4);
+    });
+    const box = G(p, { o: 0, y: 14 });
+    mk('rect', { x: 450, y: 610, width: 700, height: 200, rx: 22, fill: '#fff', stroke: OK, 'stroke-width': 3 }, box);
+    const f = xFrac(box, ['−b ± ', R('b² − 4ac')], ['2a'], 0, 0, { size: 66, fill: OK });
+    put(f, { x: 800 - f._w / 2, y: 728, o: 1 });
+    tw(box, { o: 1, y: 0 }, m('s5', 2), .6, out);
+    note(p, '開平方、移項', 1180, 720, m('s5', .5));
+  }],
+
+  ['use', '使用公式解', (m, D) => {
+    const p = panel(0);
+    show(seq(p, [['2x²', VX], [' + '], ['5x', VY], [' + '], ['1', CT], [' = 0']], 300, 200, { size: 64 }), .3, .5);
+    show(seq(p, [['a = 2', VX], [',  '], ['b = 5', VY], [',  '], ['c = 1', CT]], 300, 320, { size: 52 }), m('abc', .2), .5);
+    show(seq(p, [['b² − 4ac = 5² − 4 × 2 × 1 = 25 − 8 = '], ['17', AG]], 300, 440, { size: 52 }), m('d', .3), .5);
+    const f = xFrac(p, ['−5 ± ', R(17)], ['2 × 2'], 300, 610, { size: 60 });
+    show(f, m('x', .3), .5);
+    const f2 = xFrac(p, ['−5 ± ', R(17)], ['4'], 300 + f._w + 40, 610, { size: 60, fill: OK, lead: '= ' });
+    show(f2, m('x', 2.5), .5);
+    // the formula, small, top right
+    const ref = xFrac(p, ['−b ± ', R('b² − 4ac')], ['2a'], 1080, 200, { size: 40, fill: COL.dim });
+    show(ref, .5, .4);
+  }],
+
+  ['q4', '隨堂練習', () => {
+    const p = panel(0);
+    show(seq(p, [['3x²', VX], [' − '], ['5x', VY], [' + '], ['1', CT], [' = 0']], 600, 300, { anchor: 'middle', size: 72 }), .3, .5);
+    const ref = xFrac(p, ['−b ± ', R('b² − 4ac')], ['2a'], 1080, 300, { size: 44, fill: COL.dim });
+    show(ref, .6, .4);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-formula', prompt: ['用公式解 3x² − 5x + 1 = 0，先算出這些數。'],
+    build: blanks([
+      { parts: ['b² − 4ac = ', { box: '13' }], why: 'a = 3、b = −5、c = 1：(−5)² − 4 × 3 × 1 = 25 − 12 = 13。', hint: 'b 是 −5，平方是 25。' },
+      { parts: ['−b = ', { box: '5' }, '      2a = ', { box: '6' }], why: '−b = −(−5) = 5，2a = 2 × 3 = 6，所以 x 是 6 分之 (5 ± √13)。', hint: 'b 是負的，−b 就是正的。',
+        fx: solWork([
+          { note: 'a = 3、b = −5、c = 1', m: ['(−5)² − 4 × 3 × 1 = 13'] },
+          { note: '代入公式', m: ['x = ', F('5 ± √13', '6')], ok: true },
+        ]) },
+    ]),
+  }], done) }],
+
+  ['disc', '判別式', (m, D) => {
+    const p = panel(0);
+    show(word(p, '判別式', 700, 164, { size: 44, weight: 700, anchor: 'end' }), .3, .4);
+    show(seq(p, [['b² − 4ac', AG]], 730, 170, { size: 60 }), .4, .5);
+    const R3 = [
+      ['> 0', '兩個相異的根', OK, 'pos'],
+      ['= 0', '兩個相等的根（重根）', VY, 'zero'],
+      ['< 0', '沒有解', NO, 'neg'],
+    ];
+    R3.forEach(([s, w, c, k], i) => {
+      const y = 300 + i * 110;
+      show(seq(p, [['b² − 4ac', AG], [' ' + s]], 340, y, { size: 56 }), m(k, .2), .4);
+      show(word(p, '→  ' + w, 760, y - 6, { size: 40, fill: c, weight: 700, anchor: 'start' }), m(k, .8), .4);
+    });
+    show(seq(p, [['x²', VX], [' + '], ['x', VY], [' + '], ['2', CT], [' = 0 :   1² − 4 × 1 × 2 = '], ['−7', NO]], 800, 700, { anchor: 'middle', size: 48 }), m('ex', .3), .5);
+    show(pill(p, '沒有解', 800, 790, NO, { size: 30 }), m('ex', 5), .4);
+  }],
+
+  ['q5', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-disc', prompt: ['算出判別式 b² − 4ac，再判斷相異的解有幾個（沒有解填 0）。'],
+    build: blanks([
+      { parts: ['4x² + 4x + 1 = 0：b² − 4ac = ', { box: '0' }, '，相異的解 ', { box: '1' }, ' 個'], why: '4² − 4 × 4 × 1 = 0，重根，只有一個相異的解。', hint: '16 − 16。',
+        fx: solWork([{ m: ['4² − 4 × 4 × 1 = 0'] }, { t: '等於 0：重根', c: VY }], { col: 0, of: 3 }) },
+      { parts: ['x² − 3x − 4 = 0：b² − 4ac = ', { box: '25' }, '，相異的解 ', { box: '2' }, ' 個'], why: '(−3)² − 4 × 1 × (−4) = 9 + 16 = 25 > 0，兩個相異的根。', hint: 'c 是 −4，−4ac 變成加。',
+        fx: solWork([{ m: ['9 + 16 = 25'] }, { t: '大於 0：兩個相異的根', c: OK }], { col: 1, of: 3 }) },
+      { parts: ['x² + 2x + 3 = 0：b² − 4ac = ', { box: '-8' }, '，相異的解 ', { box: '0' }, ' 個'], why: '2² − 4 × 1 × 3 = 4 − 12 = −8 < 0，沒有解。', hint: '4 − 12。',
+        fx: solWork([{ m: ['4 − 12 = −8'] }, { t: '小於 0：沒有解', c: NO }], { col: 2, of: 3 }) },
+    ]),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['(x + h)² = k：開平方；k > 0 兩根、k = 0 重根、k < 0 無解', 'w1', SG, g => M(g, ['(x + 3)² = 16  →  x = 1,  x = −7'], { x: 210, y: 82, size: 48, fill: SG, anchor: 'start' })],
+      ['配方法：x² 係數化為 1，常數移項，兩邊同加「一次項係數一半的平方」', 'w2', AG, g => M(g, ['x² + 6x + 9 = (x + 3)²'], { x: 210, y: 82, size: 48, fill: AG, anchor: 'start' })],
+      ['公式解；判別式 b² − 4ac 決定解的情形', 'w3', OK, g => { const f = xFrac(g, ['−b ± ', R('b² − 4ac')], ['2a'], 210, 82, { size: 46, fill: OK }); put(f, { o: 1 }); }],
+    ];
+    items.forEach(([str, mark, color, ex], i) => {
+      const g = G(p, { x: -16, y: 160 + i * 230, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      ex(g);
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-complete', prompt: ['用配方法解 x² − 8x + 13 = 0。'],
+    build: blanks([
+      { parts: ['(x − ', { box: '4' }, ')² = ', { box: '3' }], why: 'x² − 8x = −13，兩邊同加 4² = 16：(x − 4)² = 3。', hint: '8 的一半是 4，兩邊同加 16。' },
+      { parts: ['x = ', { box: '4' }, ' ± √', { box: '3' }], why: 'x − 4 = ±√3，所以 x = 4 ± √3。', hint: '開平方以後，把 4 移到右邊。',
+        fx: solWork([
+          { note: '常數項移到右邊', m: ['x² − 8x = −13'] },
+          { note: '兩邊同加 4² = 16', m: ['(x − 4)² = −13 + 16 = 3'] },
+          { note: '開平方、移項', m: ['x = 4 ± ', R(3)], ok: true },
+        ]) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 3 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-formula', prompt: ['用公式解 2x² − 3x − 1 = 0，先算出這些數。'],
+    build: blanks([
+      { parts: ['b² − 4ac = ', { box: '17' }], why: 'a = 2、b = −3、c = −1：9 − 4 × 2 × (−1) = 9 + 8 = 17。', hint: 'c 是 −1，−4ac 變成加 8。' },
+      { parts: ['−b = ', { box: '3' }, '      2a = ', { box: '4' }], why: '−b = 3，2a = 4，所以 x 是 4 分之 (3 ± √17)。', hint: 'b 是 −3。',
+        fx: solWork([
+          { note: 'a = 2、b = −3、c = −1', m: ['(−3)² − 4 × 2 × (−1) = 9 + 8 = 17'] },
+          { note: '代入公式', m: ['x = ', F('3 ± √17', '4')], ok: true },
+        ]) },
+    ]),
+  }], done, '本節練習 · 第 2 組，共 3 組') }],
+
+  ['final3', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-none', prompt: ['下面哪一個方程式沒有解？'],
+    build: choice([
+      [$m('x² + 4x + 3 = 0')],
+      [$m('x² + 4x + 4 = 0')],
+      [$m('x² + 4x + 5 = 0')],
+      [$m('x² − 4x − 5 = 0')],
+    ], 2, '判別式 4² − 4 × 1 × 5 = 16 − 20 = −4 < 0，沒有解。', [
+      '判別式 16 − 12 = 4 > 0，有兩個相異的根。',
+      '判別式 16 − 16 = 0，是重根，有解。',
+      null,
+      '判別式 16 + 20 = 36 > 0，有兩個相異的根。',
+    ], solWork([
+      { note: '判別式 b² − 4ac', m: ['4² − 4 × 1 × 5 = −4'] },
+      { t: '小於 0，所以沒有解', c: NO },
+    ])),
+  }], done, '本節練習 · 第 3 組，共 3 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,434 @@
+window.TIMINGS = {
+ "intro": {
+  "dur": 12.96,
+  "marks": {
+   "ask": 3.657,
+   "q": 10.585
+  },
+  "cues": [
+   [
+    0.103,
+    "\u7b2c\u56db\u7ae0\u7b2c\u4e09\u7bc0\uff0c\u61c9\u7528\u554f\u984c\u3002"
+   ],
+   [
+    3.657,
+    "\u5c0f\u5b89\u8aaa\uff1a\u628a\u6211\u4eca\u5e74\u7684\u5e74\u9f61\uff0c\u4e58\u4ee5 5 \u5e74\u524d\u7684\u5e74\u9f61\uff0c\u525b\u597d\u662f 84\u3002"
+   ],
+   [
+    10.585,
+    "\u5c0f\u5b89\u4eca\u5e74\u5e7e\u6b72\uff1f"
+   ]
+  ]
+ },
+ "steps": {
+  "dur": 37.392,
+  "marks": {
+   "s1": 5.279,
+   "s2": 11.835,
+   "s3": 17.606,
+   "s4": 28.989
+  },
+  "cues": [
+   [
+    0.103,
+    "\u7528\u4e00\u5143\u4e8c\u6b21\u65b9\u7a0b\u5f0f\u89e3\u61c9\u7528\u554f\u984c\uff0c\u6709\u56db\u500b\u6b65\u9a5f\u3002"
+   ],
+   [
+    5.279,
+    "\u7b2c\u4e00\uff0c\u8a2d\u672a\u77e5\u6578\uff1a\u8a2d\u5c0f\u5b89\u4eca\u5e74 x \u6b72\uff0c5 \u5e74\u524d\u662f x \u6e1b 5 \u6b72\u3002"
+   ],
+   [
+    11.835,
+    "\u7b2c\u4e8c\uff0c\u5217\u65b9\u7a0b\u5f0f\uff1ax \u4e58\u4ee5 x \u6e1b 5\uff0c\u7b49\u65bc 84\u3002"
+   ],
+   [
+    17.606,
+    "\u7b2c\u4e09\uff0c\u89e3\u65b9\u7a0b\u5f0f\uff1a\u79fb\u9805\u6574\u7406\u6210 x \u5e73\u65b9\u6e1b 5x \u6e1b 84 \u7b49\u65bc 0\uff0c\u56e0\u5f0f\u5206\u89e3\uff0c\u5f97\u5230 x \u7b49\u65bc 12\uff0c\u6216 x \u7b49\u65bc\u8ca0 7\u3002"
+   ],
+   [
+    28.989,
+    "\u7b2c\u56db\uff0c\u6aa2\u67e5\u4e26\u5beb\u7b54\u6848\uff1a\u5e74\u9f61\u4e0d\u6703\u662f\u8ca0\u6578\uff0c\u8ca0 7 \u4e0d\u5408\uff0c\u6240\u4ee5\u5c0f\u5b89\u4eca\u5e74 12 \u6b72\u3002"
+   ]
+  ]
+ },
+ "number": {
+  "dur": 30.552,
+  "marks": {
+   "ask": 0.103,
+   "set": 7.739,
+   "eq": 11.436,
+   "solve": 16.715,
+   "ans": 23.537
+  },
+  "cues": [
+   [
+    0.103,
+    "\u7532\u3001\u4e59\u5169\u6578\u7684\u548c\u662f 20\uff0c\u4e58\u7a4d\u662f 96\uff0c\u800c\u4e14\u7532\u6bd4\u4e59\u5927\uff0c\u7532\u662f\u591a\u5c11\uff1f"
+   ],
+   [
+    7.739,
+    "\u8a2d\u7532\u662f x\uff0c\u4e59\u5c31\u662f 20 \u6e1b x\u3002"
+   ],
+   [
+    11.436,
+    "\u5169\u6578\u76f8\u4e58\uff1ax \u4e58\u4ee5 20 \u6e1b x\uff0c\u7b49\u65bc 96\u3002"
+   ],
+   [
+    16.715,
+    "\u6574\u7406\u6210 x \u5e73\u65b9\u6e1b 20x \u52a0 96 \u7b49\u65bc 0\uff0c\u5f97\u5230 x \u7b49\u65bc 8 \u6216 12\u3002"
+   ],
+   [
+    23.537,
+    "\u5982\u679c\u7532\u662f 8\uff0c\u4e59\u662f 12\uff0c\u6bd4\u7532\u5927\uff0c\u4e0d\u5408\u984c\u610f\uff1b\u6240\u4ee5\u7532\u662f 12\u3002"
+   ]
+  ]
+ },
+ "q1": {
+  "dur": 5.04,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u96a8\u5802\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.194,
+    "\u9023\u7e8c\u7684\u6b63\u5076\u6578\u76f8\u5dee 2\u3002"
+   ]
+  ]
+ },
+ "consec": {
+  "dur": 33.576,
+  "marks": {
+   "ask": 0.103,
+   "set": 6.702,
+   "eq": 12.181,
+   "solve": 22.606,
+   "ans": 27.473
+  },
+  "cues": [
+   [
+    0.103,
+    "\u4e09\u500b\u9023\u7e8c\u6b63\u6574\u6578\uff0c\u5e73\u65b9\u7684\u548c\u662f 149\uff0c\u9019\u4e09\u500b\u6578\u662f\u591a\u5c11\uff1f"
+   ],
+   [
+    6.702,
+    "\u8a2d\u4e2d\u9593\u7684\u6578\u662f x\uff0c\u524d\u5f8c\u5c31\u662f x \u6e1b 1\u3001x \u52a0 1\u3002"
+   ],
+   [
+    12.181,
+    "\u4e09\u500b\u5e73\u65b9\u76f8\u52a0\u7b49\u65bc 149\uff0c\u5c55\u958b\u5f8c\uff0c\u8ca0 2x \u548c 2x \u62b5\u6d88\uff0c\u5269\u4e0b 3x \u5e73\u65b9\u52a0 2 \u7b49\u65bc 149\u3002"
+   ],
+   [
+    22.606,
+    "x \u5e73\u65b9\u7b49\u65bc 49\uff0cx \u7b49\u65bc\u6b63 7 \u6216\u8ca0 7\u3002"
+   ],
+   [
+    27.473,
+    "\u984c\u76ee\u8981\u6b63\u6574\u6578\uff0c\u8ca0 7 \u4e0d\u5408\uff0c\u4e09\u500b\u6578\u662f 6\u30017\u30018\u3002"
+   ]
+  ]
+ },
+ "price": {
+  "dur": 34.224,
+  "marks": {
+   "ask": 0.103,
+   "set": 9.947,
+   "eq": 17.447,
+   "solve": 23.723,
+   "ans": 28.75
+  },
+  "cues": [
+   [
+    0.103,
+    "\u5c0f\u7f8e\u8cb7\u7b46\u8a18\u672c\uff0c\u8cb7\u7684\u672c\u6578\u6bd4\u6bcf\u672c\u7684\u55ae\u50f9\u5c11 6\uff0c\u4ed8\u4e86 200 \u5143\uff0c\u627e\u56de 40 \u5143\u3002"
+   ],
+   [
+    7.819,
+    "\u6bcf\u672c\u591a\u5c11\u5143\uff1f"
+   ],
+   [
+    9.947,
+    "\u8a2d\u6bcf\u672c x \u5143\uff0c\u672c\u6578\u662f x \u6e1b 6\uff0c\u82b1\u4e86 200 \u6e1b 40\uff0c\u4e5f\u5c31\u662f 160 \u5143\u3002"
+   ],
+   [
+    17.447,
+    "\u55ae\u50f9\u4e58\u4ee5\u672c\u6578\u7b49\u65bc\u7e3d\u50f9\uff1ax \u4e58\u4ee5 x \u6e1b 6\uff0c\u7b49\u65bc 160\u3002"
+   ],
+   [
+    23.723,
+    "\u6574\u7406\u5f8c\u56e0\u5f0f\u5206\u89e3\uff0cx \u7b49\u65bc 16\uff0c\u6216\u8ca0 10\u3002"
+   ],
+   [
+    28.75,
+    "\u50f9\u9322\u4e0d\u80fd\u662f\u8ca0\u6578\uff0c\u6240\u4ee5\u6bcf\u672c 16 \u5143\uff0c\u8cb7\u4e86 10 \u672c\u3002"
+   ]
+  ]
+ },
+ "q2": {
+  "dur": 6.048,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u96a8\u5802\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.194,
+    "\u55ae\u50f9\u4e58\u4ee5\u6578\u91cf\uff0c\u7b49\u65bc\u82b1\u6389\u7684\u9322\u3002"
+   ]
+  ]
+ },
+ "road": {
+  "dur": 46.68,
+  "marks": {
+   "ask": 0.103,
+   "set": 14.535,
+   "move": 17.008,
+   "eq": 24.933,
+   "solve": 30.612,
+   "ans": 38.165
+  },
+  "cues": [
+   [
+    0.103,
+    "\u4e00\u584a\u9577 20 \u516c\u5c3a\u3001\u5bec 14 \u516c\u5c3a\u7684\u9577\u65b9\u5f62\u571f\u5730\uff0c\u958b\u5169\u689d\u4e92\u76f8\u5782\u76f4\u3001\u4e00\u6a23\u5bec\u7684\u9053\u8def\uff0c\u5269\u4e0b\u7684\u82b1\u5703\u9762\u7a4d\u662f 216 \u5e73\u65b9\u516c\u5c3a\u3002"
+   ],
+   [
+    12.447,
+    "\u8def\u5bec\u662f\u591a\u5c11\uff1f"
+   ],
+   [
+    14.535,
+    "\u8a2d\u8def\u5bec x \u516c\u5c3a\u3002"
+   ],
+   [
+    17.008,
+    "\u628a\u56db\u584a\u82b1\u5703\u5f80\u4e2d\u9593\u63a8\uff0c\u62fc\u6210\u4e00\u500b\u9577\u65b9\u5f62\uff1a\u9577\u662f 20 \u6e1b x\uff0c\u5bec\u662f 14 \u6e1b x\u3002"
+   ],
+   [
+    24.933,
+    "\u6240\u4ee5 20 \u6e1b x\uff0c\u4e58\u4ee5 14 \u6e1b x\uff0c\u7b49\u65bc 216\u3002"
+   ],
+   [
+    30.612,
+    "\u5c55\u958b\u6574\u7406\uff0cx \u5e73\u65b9\u6e1b 34x \u52a0 64 \u7b49\u65bc 0\uff0cx \u7b49\u65bc 2 \u6216 32\u3002"
+   ],
+   [
+    38.165,
+    "\u8def\u5bec 32 \u516c\u5c3a\uff0c\u6bd4\u571f\u5730\u7684\u5bec 14 \u516c\u5c3a\u9084\u5bec\uff0c\u4e0d\u5408\u3002"
+   ],
+   [
+    44.056,
+    "\u6240\u4ee5\u8def\u5bec 2 \u516c\u5c3a\u3002"
+   ]
+  ]
+ },
+ "q3": {
+  "dur": 5.184,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u96a8\u5802\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.194,
+    "\u76f8\u6846\u7684\u56db\u5468\u90fd\u52a0\u5bec x\u3002"
+   ]
+  ]
+ },
+ "fee": {
+  "dur": 40.44,
+  "marks": {
+   "ask": 0.103,
+   "table": 13.976,
+   "eq": 20.426,
+   "solve": 24.973,
+   "ans": 31.277
+  },
+  "cues": [
+   [
+    0.103,
+    "\u65c5\u884c\u5718 20 \u4eba\u6642\uff0c\u6bcf\u4eba 800 \u5143\uff1b\u6bcf\u591a 1 \u4eba\uff0c\u6bcf\u500b\u4eba\u4fbf\u5b9c 20 \u5143\u3002"
+   ],
+   [
+    7.181,
+    "\u7e3d\u6536\u5165 17500 \u5143\uff0c\u800c\u4e14\u6700\u591a\u53ea\u80fd 30 \u4eba\uff0c\u5171\u6709\u5e7e\u4eba\u53c3\u52a0\uff1f"
+   ],
+   [
+    13.976,
+    "\u8a2d\u591a\u4e86 x \u4eba\uff1a\u4eba\u6578\u662f 20 \u52a0 x\uff0c\u6bcf\u4eba\u662f 800 \u6e1b 20x \u5143\u3002"
+   ],
+   [
+    20.426,
+    "\u4eba\u6578\u4e58\u4ee5\u6bcf\u4eba\u8cbb\u7528\uff0c\u7b49\u65bc 17500\u3002"
+   ],
+   [
+    24.973,
+    "\u6574\u7406\u6210 x \u5e73\u65b9\u6e1b 20x \u52a0 75 \u7b49\u65bc 0\uff0cx \u7b49\u65bc 5 \u6216 15\u3002"
+   ],
+   [
+    31.277,
+    "x \u7b49\u65bc 15\uff0c\u5c31\u662f 35 \u4eba\uff0c\u8d85\u904e 30 \u4eba\uff0c\u4e0d\u5408\uff1b\u6240\u4ee5\u662f 25 \u4eba\uff0c\u6bcf\u4eba 700 \u5143\u3002"
+   ]
+  ]
+ },
+ "pyth": {
+  "dur": 27.792,
+  "marks": {
+   "ask": 0.103,
+   "set": 6.875,
+   "eq": 11.077,
+   "solve": 17.314,
+   "ans": 23.484
+  },
+  "cues": [
+   [
+    0.103,
+    "\u76f4\u89d2\u4e09\u89d2\u5f62\u7684\u4e00\u80a1\u6bd4\u53e6\u4e00\u80a1\u9577 7\uff0c\u659c\u908a\u662f 13\uff0c\u5169\u80a1\u5404\u662f\u591a\u5c11\uff1f"
+   ],
+   [
+    6.875,
+    "\u8a2d\u77ed\u7684\u80a1\u662f x\uff0c\u9577\u7684\u80a1\u662f x \u52a0 7\u3002"
+   ],
+   [
+    11.077,
+    "\u7528\u7562\u6c0f\u5b9a\u7406\uff1ax \u5e73\u65b9\u52a0 x \u52a0 7 \u7684\u5e73\u65b9\uff0c\u7b49\u65bc 13 \u7684\u5e73\u65b9\u3002"
+   ],
+   [
+    17.314,
+    "\u6574\u7406\u6210 x \u5e73\u65b9\u52a0 7x \u6e1b 60 \u7b49\u65bc 0\uff0cx \u7b49\u65bc 5 \u6216\u8ca0 12\u3002"
+   ],
+   [
+    23.484,
+    "\u908a\u9577\u4e0d\u80fd\u662f\u8ca0\u7684\uff0c\u5169\u80a1\u662f 5 \u548c 12\u3002"
+   ]
+  ]
+ },
+ "q4": {
+  "dur": 4.68,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u96a8\u5802\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.194,
+    "\u7528\u7562\u6c0f\u5b9a\u7406\u5217\u5f0f\u3002"
+   ]
+  ]
+ },
+ "nosol": {
+  "dur": 37.464,
+  "marks": {
+   "ask": 3.524,
+   "eq": 10.718,
+   "disc": 18.298,
+   "check": 28.311,
+   "ans": 35.465
+  },
+  "cues": [
+   [
+    0.103,
+    "\u6709\u6642\u5019\uff0c\u5169\u500b\u89e3\u90fd\u4e0d\u5408\u7406\u3002"
+   ],
+   [
+    3.524,
+    "\u628a 60 \u9846\u7cd6\u5206\u7d66 x \u500b\u4eba\uff0c\u6bcf\u4eba\u5206\u5230\u7684\u9846\u6578\u6bd4\u4eba\u6578\u591a 3\uff0c\u525b\u597d\u5206\u5b8c\u3002"
+   ],
+   [
+    10.718,
+    "\u5217\u5f0f\uff1ax \u4e58\u4ee5 x \u52a0 3 \u7b49\u65bc 60\uff0c\u4e5f\u5c31\u662f x \u5e73\u65b9\u52a0 3x \u6e1b 60 \u7b49\u65bc 0\u3002"
+   ],
+   [
+    18.298,
+    "\u5224\u5225\u5f0f\u662f 9 \u52a0 240\uff0c\u7b49\u65bc 249\uff1b249 \u5728 15 \u7684\u5e73\u65b9\u548c 16 \u7684\u5e73\u65b9\u4e4b\u9593\uff0c\u4e0d\u662f\u5b8c\u5168\u5e73\u65b9\u6578\uff0c\u6240\u4ee5\u5169\u500b\u89e3\u90fd\u4e0d\u662f\u6574\u6578\uff0c\u6b63\u7684\u90a3\u500b\u5927\u7d04 6.4\u3002"
+   ],
+   [
+    33.351,
+    "\u4eba\u6578\u4e00\u5b9a\u662f\u6b63\u6574\u6578\uff0c\u9019\u4e00\u984c\u7121\u89e3\u3002"
+   ]
+  ]
+ },
+ "wrap": {
+  "dur": 30.696,
+  "marks": {
+   "w1": 2.008,
+   "w2": 9.202,
+   "w3": 19.362,
+   "end": 27.061
+  },
+  "cues": [
+   [
+    0.103,
+    "\u91cd\u9ede\u6574\u7406\u3002"
+   ],
+   [
+    2.008,
+    "\u56db\u6b65\u9a5f\uff1a\u8a2d\u672a\u77e5\u6578\u3001\u5217\u65b9\u7a0b\u5f0f\u3001\u89e3\u65b9\u7a0b\u5f0f\u3001\u6aa2\u67e5\u4e26\u5beb\u7b54\u6848\u3002"
+   ],
+   [
+    9.202,
+    "\u4e00\u5143\u4e8c\u6b21\u65b9\u7a0b\u5f0f\u6709\u5169\u500b\u89e3\uff0c\u6bcf\u4e00\u500b\u90fd\u8981\u653e\u56de\u984c\u76ee\u6aa2\u67e5\uff1a\u8ca0\u6578\u3001\u4e0d\u662f\u6574\u6578\u3001\u8d85\u51fa\u7bc4\u570d\u7684\uff0c\u90fd\u8981\u6368\u53bb\u3002"
+   ],
+   [
+    19.362,
+    "\u9762\u7a4d\u554f\u984c\u5148\u756b\u5716\uff0c\u628a\u5269\u4e0b\u7684\u90e8\u5206\u62fc\u8d77\u4f86\uff1b\u76f4\u89d2\u4e09\u89d2\u5f62\u5c31\u7528\u7562\u6c0f\u5b9a\u7406\u5217\u5f0f\u3002"
+   ],
+   [
+    27.061,
+    "\u63a5\u4e0b\u4f86\uff0c\u505a\u505a\u770b\u672c\u7bc0\u7df4\u7fd2\u3002"
+   ]
+  ]
+ },
+ "final1": {
+  "dur": 5.352,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u672c\u7bc0\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.088,
+    "\u5148\u5217\u5f0f\uff0c\u518d\u89e3\u65b9\u7a0b\u5f0f\u3002"
+   ]
+  ]
+ },
+ "final2": {
+  "dur": 5.256,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u672c\u7bc0\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.088,
+    "\u756b\u5716\u60f3\u4e00\u60f3\uff0c\u518d\u5217\u5f0f\u3002"
+   ]
+  ]
+ },
+ "final3": {
+  "dur": 3.792,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u6700\u5f8c\u4e00\u984c\uff0c\u54ea\u4e00\u500b\u89e3\u662f\u5408\u7406\u7684\uff1f"
+   ]
+  ]
+ },
+ "finish": {
+  "dur": 4.008,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u505a\u5f97\u597d\uff0c\u61c9\u7528\u554f\u984c\u9019\u4e00\u7bc0\u5b8c\u6210\u4e86\u3002"
+   ]
+  ]
+ }
+};

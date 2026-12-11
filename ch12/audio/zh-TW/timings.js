@@ -1,0 +1,384 @@
+window.TIMINGS = {
+ "intro": {
+  "dur": 21.744,
+  "marks": {
+   "table": 4.535,
+   "q": 13.604
+  },
+  "cues": [
+   [
+    0.103,
+    "\u7b2c\u4e94\u7ae0\u7b2c\u4e00\u7bc0\uff0c\u8cc7\u6599\u8655\u7406\u8207\u7d71\u8a08\u5716\u8868\u3002"
+   ],
+   [
+    4.535,
+    "\u9019\u662f\u516b\u5e74\u7532\u73ed 25 \u4f4d\u540c\u5b78\u4e00\u9031\u7684\u904b\u52d5\u6642\u9593\uff0c\u4e03\u5e74\u7d1a\u5b78\u904e\uff0c\u5148\u5206\u7d44\uff0c\u505a\u6210\u6b21\u6578\u5206\u914d\u8868\u3002"
+   ],
+   [
+    13.604,
+    "\u5982\u679c\u60f3\u77e5\u9053\u672a\u6eff 6 \u5c0f\u6642\u7684\u6709\u5e7e\u4eba\u3001\u6216\u662f 6 \u5c0f\u6642\u4ee5\u4e0a\u7684\u5360\u5168\u73ed\u591a\u5c11\uff0c\u8981\u600e\u9ebc\u6574\u7406\u5462\uff1f"
+   ]
+  ]
+ },
+ "cum": {
+  "dur": 23.976,
+  "marks": {
+   "a": 5.399,
+   "b": 9.84,
+   "c": 12.753,
+   "d": 15.731,
+   "e": 17.234,
+   "last": 19.455
+  },
+  "cues": [
+   [
+    0.103,
+    "\u628a\u6b21\u6578\u5f9e\u7b2c\u4e00\u7d44\u958b\u59cb\u4f9d\u5e8f\u52a0\u8d77\u4f86\uff0c\u5c31\u662f\u7d2f\u7a4d\u6b21\u6578\u3002"
+   ],
+   [
+    5.399,
+    "0 \u5230 2 \u5c0f\u6642\u6709 3 \u4eba\uff0c\u6240\u4ee5\u672a\u6eff 2 \u5c0f\u6642\u6709 3 \u4eba\uff1b\u518d\u52a0 5\uff0c\u672a\u6eff 4 \u5c0f\u6642\u6709 8 \u4eba\uff1b\u52a0 8\uff0c\u672a\u6eff 6 \u5c0f\u6642\u6709 16 \u4eba\uff1b\u52a0 6 \u5f97 22\uff0c\u52a0 3 \u5f97 25\u3002"
+   ],
+   [
+    19.455,
+    "\u6700\u5f8c\u4e00\u7d44\u7684\u7d2f\u7a4d\u6b21\u6578\uff0c\u4e00\u5b9a\u7b49\u65bc\u7e3d\u4eba\u6578\u3002"
+   ]
+  ]
+ },
+ "cumLine": {
+  "dur": 21.624,
+  "marks": {
+   "start": 3.551,
+   "pts": 8.604,
+   "join": 17.035
+  },
+  "cues": [
+   [
+    0.103,
+    "\u756b\u6210\u7d2f\u7a4d\u6b21\u6578\u5206\u914d\u6298\u7dda\u5716\u3002"
+   ],
+   [
+    3.551,
+    "\u672a\u6eff 0 \u5c0f\u6642\u7684\u6709 0 \u4eba\uff0c\u6240\u4ee5\u5f9e 0\u30010 \u958b\u59cb\u3002"
+   ],
+   [
+    8.604,
+    "\u6bcf\u4e00\u7d44\u7684\u9ede\uff0c\u756b\u5728\u9019\u4e00\u7d44\u7684\u4e0a\u9650\uff1a2 \u5c0f\u6642\u5c0d\u5230 3 \u4eba\uff0c4 \u5c0f\u6642\u5c0d\u5230 8 \u4eba\uff0c\u4f9d\u5e8f\u6a19\u597d\u3002"
+   ],
+   [
+    17.035,
+    "\u518d\u9023\u8d77\u4f86\uff0c\u6298\u7dda\u4e00\u8def\u5f80\u4e0a\uff0c\u4e0d\u6703\u5f80\u4e0b\u3002"
+   ]
+  ]
+ },
+ "cumRead": {
+  "dur": 17.52,
+  "marks": {
+   "under": 3.83,
+   "over": 8.444
+  },
+  "cues": [
+   [
+    0.103,
+    "\u5f9e\u7d2f\u7a4d\u6b21\u6578\u53ef\u4ee5\u76f4\u63a5\u8b80\u51fa\u7b54\u6848\u3002"
+   ],
+   [
+    3.83,
+    "\u672a\u6eff 6 \u5c0f\u6642\uff0c\u770b 6 \u9019\u500b\u9ede\uff0c\u662f 16 \u4eba\u3002"
+   ],
+   [
+    8.444,
+    "6 \u5c0f\u6642\u4ee5\u4e0a\uff0c\u5305\u542b 6 \u5c0f\u6642\uff0c\u5c31\u662f\u5168\u90e8\u6e1b\u6389\u672a\u6eff 6 \u5c0f\u6642\u7684\uff1a25 \u6e1b 16\uff0c\u7b49\u65bc 9 \u4eba\u3002"
+   ]
+  ]
+ },
+ "q1": {
+  "dur": 6.144,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u96a8\u5802\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.194,
+    "\u770b\u7d2f\u7a4d\u6b21\u6578\u5206\u914d\u8868\uff0c\u586b\u5165\u4eba\u6578\u3002"
+   ]
+  ]
+ },
+ "fair": {
+  "dur": 25.488,
+  "marks": {
+   "a": 2.527,
+   "b": 9.654,
+   "c": 16.37
+  },
+  "cues": [
+   [
+    0.103,
+    "\u518d\u770b\u53e6\u4e00\u500b\u554f\u984c\u3002"
+   ],
+   [
+    2.527,
+    "A \u73ed 30 \u4eba\uff0c\u6709 24 \u4eba\u53ca\u683c\uff1bB \u73ed 25 \u4eba\uff0c\u6709 21 \u4eba\u53ca\u683c\u3002"
+   ],
+   [
+    9.654,
+    "A \u73ed\u53ca\u683c\u4eba\u6578\u6bd4\u8f03\u591a\uff0c\u4f46\u5169\u73ed\u4eba\u6578\u4e0d\u4e00\u6a23\uff0c\u76f4\u63a5\u6bd4\u4eba\u6578\u4e0d\u516c\u5e73\u3002"
+   ],
+   [
+    16.37,
+    "\u7b97\u51fa\u53ca\u683c\u4eba\u6578\u5360\u5168\u73ed\u7684\u767e\u5206\u7387\uff1aA \u73ed 80%\uff0cB \u73ed 84%\uff0cB \u73ed\u7684\u6bd4\u4f8b\u6bd4\u8f03\u9ad8\u3002"
+   ]
+  ]
+ },
+ "rel": {
+  "dur": 19.056,
+  "marks": {
+   "a": 6.569,
+   "all": 12.46,
+   "sum": 14.535
+  },
+  "cues": [
+   [
+    0.103,
+    "\u6bcf\u4e00\u7d44\u7684\u6b21\u6578\u9664\u4ee5\u7e3d\u6b21\u6578\uff0c\u518d\u4e58\u4ee5\u767e\u5206\u4e4b\u767e\uff0c\u53eb\u505a\u76f8\u5c0d\u6b21\u6578\u3002"
+   ],
+   [
+    6.569,
+    "0 \u5230 2 \u5c0f\u6642\u6709 3 \u4eba\uff0c3 \u9664\u4ee5 25\uff0c\u662f 12%\u3002"
+   ],
+   [
+    12.46,
+    "\u5176\u4ed6\u5404\u7d44\u4e5f\u9019\u6a23\u7b97\uff0c\u5168\u90e8\u76f8\u5c0d\u6b21\u6578\u52a0\u8d77\u4f86\uff0c\u4e00\u5b9a\u662f\u767e\u5206\u4e4b\u767e\u3002"
+   ]
+  ]
+ },
+ "relLine": {
+  "dur": 14.712,
+  "marks": {
+   "mid": 2.444,
+   "pts": 4.691,
+   "join": 7.154
+  },
+  "cues": [
+   [
+    0.103,
+    "\u76f8\u5c0d\u6b21\u6578\u5206\u914d\u6298\u7dda\u5716\uff0c\u9ede\u756b\u5728\u6bcf\u4e00\u7d44\u7684\u7d44\u4e2d\u9ede\uff0c\u9ad8\u5ea6\u662f\u76f8\u5c0d\u6b21\u6578\u3002"
+   ],
+   [
+    7.154,
+    "\u9023\u8d77\u4f86\u5c31\u5b8c\u6210\u4e86\uff0c\u5f62\u72c0\u548c\u6b21\u6578\u5206\u914d\u6298\u7dda\u5716\u4e00\u6a23\uff0c\u53ea\u662f\u7e31\u8ef8\u6539\u6210\u767e\u5206\u7387\u3002"
+   ]
+  ]
+ },
+ "q2": {
+  "dur": 5.688,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u96a8\u5802\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.194,
+    "\u770b\u76f8\u5c0d\u6b21\u6578\uff0c\u586b\u5165\u767e\u5206\u7387\u3002"
+   ]
+  ]
+ },
+ "cumRel": {
+  "dur": 25.728,
+  "marks": {
+   "a": 5.04,
+   "b": 6.396,
+   "c": 9.122,
+   "d": 11.715,
+   "e": 14.082,
+   "m2": 16.476
+  },
+  "cues": [
+   [
+    0.103,
+    "\u628a\u76f8\u5c0d\u6b21\u6578\u4f9d\u5e8f\u52a0\u8d77\u4f86\uff0c\u5c31\u662f\u7d2f\u7a4d\u76f8\u5c0d\u6b21\u6578\u3002"
+   ],
+   [
+    5.04,
+    "12%\uff0c12 \u52a0 20 \u5f97 32%\uff0c\u518d\u52a0 32 \u5f97 64%\uff0c\u52a0 24 \u5f97 88%\uff0c\u6700\u5f8c\u662f\u767e\u5206\u4e4b\u767e\u3002"
+   ],
+   [
+    16.476,
+    "\u4e5f\u53ef\u4ee5\u7528\u7d2f\u7a4d\u6b21\u6578\u9664\u4ee5\u7e3d\u4eba\u6578\uff1a\u672a\u6eff 6 \u5c0f\u6642 16 \u4eba\uff0c16 \u9664\u4ee5 25\uff0c\u4e5f\u662f 64%\u3002"
+   ]
+  ]
+ },
+ "cumRelLine": {
+  "dur": 10.368,
+  "marks": {
+   "pts": 2.816,
+   "join": 6.593,
+   "top": 7.789
+  },
+  "cues": [
+   [
+    0.103,
+    "\u7d2f\u7a4d\u76f8\u5c0d\u6b21\u6578\u5206\u914d\u6298\u7dda\u5716\uff0c\u9ede\u4e00\u6a23\u756b\u5728\u7d44\u4e0a\u9650\uff0c\u5f9e 0% \u958b\u59cb\uff0c\u4e00\u8def\u5f80\u4e0a\uff0c\u6700\u5f8c\u5230\u9054\u767e\u5206\u4e4b\u767e\u3002"
+   ]
+  ]
+ },
+ "readRel": {
+  "dur": 28.656,
+  "marks": {
+   "under": 3.258,
+   "over": 7.168,
+   "people": 13.497,
+   "between": 18.418
+  },
+  "cues": [
+   [
+    0.103,
+    "\u5f9e\u7d2f\u7a4d\u76f8\u5c0d\u6b21\u6578\u8b80\u8cc7\u6599\u3002"
+   ],
+   [
+    3.258,
+    "\u672a\u6eff 6 \u5c0f\u6642\uff0c\u5360 64%\u3002"
+   ],
+   [
+    7.168,
+    "6 \u5c0f\u6642\u4ee5\u4e0a\uff0c\u5c31\u662f 100% \u6e1b 64%\uff0c\u7b49\u65bc 36%\uff0c\u4eba\u6578\u662f 25 \u4e58\u4ee5 36%\uff0c\u7b49\u65bc 9 \u4eba\u3002"
+   ],
+   [
+    18.418,
+    "4 \u5230 8 \u5c0f\u6642\u4e4b\u9593\uff0c\u7528\u672a\u6eff 8 \u5c0f\u6642\u7684 88%\uff0c\u6e1b\u6389\u672a\u6eff 4 \u5c0f\u6642\u7684 32%\uff0c\u7b49\u65bc 56%\u3002"
+   ]
+  ]
+ },
+ "compare": {
+  "dur": 21.216,
+  "marks": {
+   "two": 6.024,
+   "six": 9.348,
+   "ans": 16.489
+  },
+  "cues": [
+   [
+    0.103,
+    "\u4e59\u73ed\u6709 40 \u4eba\uff0c\u4eba\u6578\u4e0d\u540c\uff0c\u7528\u7d2f\u7a4d\u76f8\u5c0d\u6b21\u6578\u4e00\u8d77\u6bd4\u8f03\u3002"
+   ],
+   [
+    6.024,
+    "\u5169\u689d\u6298\u7dda\u756b\u5728\u540c\u4e00\u5f35\u5716\u4e0a\u3002"
+   ],
+   [
+    9.348,
+    "\u770b 6 \u5c0f\u6642\uff1a\u7532\u73ed\u672a\u6eff 6 \u5c0f\u6642\u5360 64%\uff0c\u4e59\u73ed\u5360 50%\u3002"
+   ],
+   [
+    16.489,
+    "\u6240\u4ee5\u904b\u52d5 6 \u5c0f\u6642\u4ee5\u4e0a\u7684\u6bd4\u4f8b\uff0c\u4e59\u73ed\u6bd4\u8f03\u9ad8\u3002"
+   ]
+  ]
+ },
+ "q3": {
+  "dur": 6.384,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u96a8\u5802\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.194,
+    "\u770b\u4e59\u73ed\u7684\u7d2f\u7a4d\u76f8\u5c0d\u6b21\u6578\uff0c\u586b\u5165\u7b54\u6848\u3002"
+   ]
+  ]
+ },
+ "q4": {
+  "dur": 6.792,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u96a8\u5802\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.194,
+    "\u7d2f\u7a4d\u6b21\u6578\u5206\u914d\u6298\u7dda\u5716\u7684\u9ede\uff0c\u8981\u756b\u5728\u54ea\u88e1\uff1f"
+   ]
+  ]
+ },
+ "wrap": {
+  "dur": 32.4,
+  "marks": {
+   "w1": 2.008,
+   "w2": 9.761,
+   "w3": 17.739,
+   "end": 28.777
+  },
+  "cues": [
+   [
+    0.103,
+    "\u91cd\u9ede\u6574\u7406\u3002"
+   ],
+   [
+    2.008,
+    "\u7d2f\u7a4d\u6b21\u6578\uff0c\u662f\u628a\u6b21\u6578\u4f9d\u5e8f\u52a0\u8d77\u4f86\uff1b\u6298\u7dda\u5716\u7684\u9ede\u756b\u5728\u7d44\u4e0a\u9650\uff0c\u5f9e 0 \u958b\u59cb\u3002"
+   ],
+   [
+    9.761,
+    "\u76f8\u5c0d\u6b21\u6578\uff0c\u662f\u6b21\u6578\u9664\u4ee5\u7e3d\u6b21\u6578\uff0c\u4e58\u4ee5\u767e\u5206\u4e4b\u767e\uff1b\u6298\u7dda\u5716\u7684\u9ede\u756b\u5728\u7d44\u4e2d\u9ede\u3002"
+   ],
+   [
+    17.739,
+    "\u7d2f\u7a4d\u76f8\u5c0d\u6b21\u6578\u6700\u5f8c\u662f\u767e\u5206\u4e4b\u767e\uff1b\u4ee5\u4e0a\uff0c\u7528\u767e\u5206\u4e4b\u767e\u53bb\u6e1b\uff1b\u5169\u6578\u4e4b\u9593\uff0c\u7528\u76f8\u6e1b\uff1b\u4eba\u6578\u662f\u7e3d\u6578\u4e58\u4ee5\u767e\u5206\u7387\u3002"
+   ],
+   [
+    28.777,
+    "\u63a5\u4e0b\u4f86\uff0c\u505a\u505a\u770b\u672c\u7bc0\u7df4\u7fd2\u3002"
+   ]
+  ]
+ },
+ "final1": {
+  "dur": 6.504,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u672c\u7bc0\u7df4\u7fd2\u3002"
+   ],
+   [
+    2.088,
+    "\u770b\u7acb\u5b9a\u8df3\u9060\u7684\u6b21\u6578\u5206\u914d\u8868\uff0c\u586b\u5165\u7b54\u6848\u3002"
+   ]
+  ]
+ },
+ "final2": {
+  "dur": 5.28,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u7b2c\u4e8c\u7d44\uff0c\u53ea\u7d66\u7d2f\u7a4d\u76f8\u5c0d\u6b21\u6578\uff0c\u4e5f\u80fd\u7b97\u51fa\u7b54\u6848\u3002"
+   ]
+  ]
+ },
+ "final3": {
+  "dur": 4.08,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u6700\u5f8c\u4e00\u984c\uff0c\u54ea\u4e00\u500b\u8aaa\u6cd5\u662f\u6b63\u78ba\u7684\uff1f"
+   ]
+  ]
+ },
+ "finish": {
+  "dur": 5.136,
+  "marks": {},
+  "cues": [
+   [
+    0.103,
+    "\u505a\u5f97\u597d\uff0c\u8cc7\u6599\u8655\u7406\u8207\u7d71\u8a08\u5716\u8868\u9019\u4e00\u7bc0\u5b8c\u6210\u4e86\u3002"
+   ]
+  ]
+ }
+};

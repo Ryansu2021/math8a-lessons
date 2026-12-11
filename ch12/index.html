@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5-1 資料處理與統計圖表 — 國中數學八上</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../solve.js?v=20261211a"></script>
+<script src="../meis.js?v=20261211a"></script>
+<link rel="stylesheet" href="../practice.css?v=20261211a">
+<script src="audio/zh-TW/timings.js"></script>
+<script>
+'use strict';
+// 5-1 資料處理與統計圖表. Beat table and decisions: books/math8a/chapters/ch12.md.
+window.MEIS_BEATS = {};
+const CHAPTER = { number: 12, title: '5-1 資料處理與統計圖表', minutes: 8, language: 'zh-TW' };
+Object.assign(TRANSLATIONS.zh, { chapterNumber: '八年級上學期 · 第 5 章', chapterComplete: '5-1 完成' });
+
+const VX = '#6b46c1';    // counts and their polygon
+const BL = '#1f6fc5';    // cumulative counts
+const GR = '#2f8a4a';    // relative frequencies
+const TL = '#137a73';    // cumulative relative frequencies
+const SG = COL.task;     // questions, the step to watch
+
+/* ---------- chapter drawing helpers ---------- */
+const word = (p, str, x, y, { size = 34, fill = COL.chalk, anchor = 'middle', weight = 500, o = 0 } = {}) =>
+  T(p, str, { x, y, size, fill, anchor, weight, o });
+const pill = (p, str, x, y, color, { size = 32, w } = {}) => {
+  const g = G(p, { o: 0 }), ww = w || str.length * size + 60;
+  mk('rect', { x: x - ww / 2, y: y - size * .95, width: ww, height: size * 1.6, rx: size * .8, fill: color }, g);
+  T(g, str, { x, y: y + size * .05, size, weight: 700, fill: '#fff', anchor: 'middle' });
+  return g;
+};
+const ml = (p, s, x, y, { size = 48, fill = COL.chalk, anchor = 'start' } = {}) => M(p, [s], { x, y, size, fill, anchor, o: 0 });
+
+// a table: cw column widths, rh row height; rows of strings; cols: a colour per column (header row in that colour).
+// Lines (one group) and every cell hidden until shown.
+function table(p, x, y, cw, rh, rows, { size = 30, cols = [] } = {}) {
+  const W = cw.reduce((a, b) => a + b, 0), lines = G(p, { o: 0 }), n = rows.length;
+  for (let i = 0; i <= n; i++) mk('path', { d: `M${x} ${y + i * rh}H${x + W}`, stroke: i === 0 || i === n ? COL.chalk : '#d8d2c0', 'stroke-width': i === 0 || i === n ? 3 : 2 }, lines);
+  mk('path', { d: `M${x} ${y + rh}H${x + W}`, stroke: COL.chalk, 'stroke-width': 2.5 }, lines);
+  let cx = x;
+  cw.slice(0, -1).forEach(w => { cx += w; mk('path', { d: `M${cx} ${y}V${y + n * rh}`, stroke: '#d8d2c0', 'stroke-width': 2 }, lines); });
+  const cells = rows.map((r, i) => r.map((s, j) => {
+    const xc = x + cw.slice(0, j).reduce((a, b) => a + b, 0) + cw[j] / 2;
+    const fill = i === 0 ? (cols[j] || COL.dim) : j === 0 || i === n - 1 ? COL.chalk : cols[j] || COL.chalk;
+    return T(p, s, { x: xc, y: y + i * rh + rh / 2 + size * .36, size, anchor: 'middle', weight: i === 0 || j === 0 || i === n - 1 ? 700 : 500, fill, o: 0 });
+  }));
+  return { lines, cells, right: x + W, cy: i => y + i * rh + rh / 2 };
+}
+
+// 八年甲班 25 人一週運動時間（小時）
+const GRP = ['0～2', '2～4', '4～6', '6～8', '8～10'];
+const CNT = [3, 5, 8, 6, 3];
+const CUM = [3, 8, 16, 22, 25];
+const REL = [12, 20, 32, 24, 12];
+const CRL = [12, 32, 64, 88, 100];
+const CRL2 = [10, 25, 50, 80, 100];   // 八年乙班 40 人
+// the class table with the chosen columns: 'n' counts, 'c' cumulative, 'r' relative, 'cr' cumulative relative
+const COLDEF = {
+  n: ['次數（人）', 170, VX, i => String(CNT[i]), '25'],
+  c: ['累積次數（人）', 230, BL, i => String(CUM[i]), ''],
+  r: ['相對次數（%）', 230, GR, i => String(REL[i]), '100'],
+  cr: ['累積相對次數（%）', 270, TL, i => String(CRL[i]), ''],
+};
+function classTable(p, x, y, keys, { rh = 64, size = 30 } = {}) {
+  const ks = keys.map(k => COLDEF[k]);
+  const rows = [['時間（小時）', ...ks.map(c => c[0])], ...GRP.map((g, i) => [g, ...ks.map(c => c[3](i))]), ['合計', ...ks.map(c => c[4])]];
+  return table(p, x, y, [210, ...ks.map(c => c[1])], rh, rows, { size, cols: [null, ...ks.map(c => c[2])] });
+}
+// show the lines and every cell, except the columns listed in later (shown by the caller)
+function showTable(tb, t0, later = []) {
+  show(tb.lines, t0, .4);
+  tb.cells.forEach((r, i) => r.forEach((c, j) => { if (!(i > 0 && later.includes(j))) show(c, t0 + .1, .4); }));
+}
+
+// a chart: hours 0..10 across (w px), 0..yMax up (h px); returns { X, Y }
+function chart(p, x0, y0, w, h, yMax, step, t0, { yl, fmt = v => String(v) } = {}) {
+  const g = G(p, { o: 0 }), X = v => x0 + v / 10 * w, Y = v => y0 - v / yMax * h;
+  for (let v = step; v <= yMax; v += step) mk('path', { d: `M${x0} ${Y(v)}H${x0 + w}`, stroke: '#e6dfcf', 'stroke-width': 2 }, g);
+  mk('path', { d: `M${x0} ${y0 - h - 30}V${y0}H${x0 + w + 20}`, stroke: COL.chalk, 'stroke-width': 3, fill: 'none' }, g);
+  for (let v = 0; v <= yMax; v += step) T(g, fmt(v), { x: x0 - 14, y: Y(v) + 9, size: 26, fill: COL.dim, anchor: 'end' });
+  for (let v = 0; v <= 10; v += 2) {
+    mk('path', { d: `M${X(v)} ${y0}V${y0 + 8}`, stroke: COL.chalk, 'stroke-width': 2.5 }, g);
+    T(g, String(v), { x: X(v), y: y0 + 40, size: 26, fill: COL.dim, anchor: 'middle' });
+  }
+  if (yl) T(g, yl, { x: x0, y: y0 - h - 46, size: 26, fill: COL.dim, anchor: 'middle', weight: 700 });
+  T(g, '時間（小時）', { x: x0 + w + 30, y: y0 + 9, size: 26, fill: COL.dim, weight: 700 });
+  show(g, t0, .5);
+  return { X, Y };
+}
+function pin(p, x, y, color, t0, r = 10) {
+  const g = G(p, { x, y, o: 0, s: .4 });
+  mk('circle', { cx: 0, cy: 0, r, fill: color, stroke: '#fff', 'stroke-width': 3 }, g);
+  pop(g, t0);
+  return g;
+}
+// a polyline through pts, drawn in from t0
+const polyline = (p, pts, color, t0, dur = 1.2, w = 5) =>
+  draw(path(p, 'M' + pts.map(([x, y]) => `${x} ${y}`).join('L'), { stroke: color, 'stroke-width': w, fill: 'none', 'stroke-linejoin': 'round' }, { d: 0 }), t0, dur);
+// dashed guide from (x, y0) up to (x, y) and across to the y axis at xa
+function guide(p, x, y0, y, xa, color, t0) {
+  const d = path(p, `M${x} ${y0}V${y}H${xa}`, { stroke: color, 'stroke-width': 3, 'stroke-dasharray': '10 8', fill: 'none' }, { d: 0 });
+  draw(d, t0, .8);
+  return d;
+}
+// the cumulative chart with points at the upper limits, ready drawn (for beats that read it)
+function cumChart(p, t0, vals, color, { x0 = 200, y0 = 740, w = 800, h = 520, yMax = 100, step = 20, yl = '累積相對次數（%）' } = {}) {
+  const C = chart(p, x0, y0, w, h, yMax, step, t0, { yl });
+  const pts = [[C.X(0), C.Y(0)], ...vals.map((v, i) => [C.X(2 * i + 2), C.Y(v)])];
+  show(path(p, 'M' + pts.map(([x, y]) => `${x} ${y}`).join('L'), { stroke: color, 'stroke-width': 5, fill: 'none', 'stroke-linejoin': 'round' }, { o: 0 }), t0 + .2, .5);
+  pts.forEach(([x, y]) => pin(p, x, y, color, t0 + .3));
+  return C;
+}
+
+/* ---------- beats: [id, title, run(m, D), { ask }?] ---------- */
+const BEATS = [
+  ['intro', '5-1 資料處理與統計圖表', (m, D) => {
+    const g = G(scene, { o: 0, y: 24 });
+    word(g, '八年級上學期 · 第 5 章', 800, 200, { size: 30, fill: COL.dim, o: 1 });
+    word(g, '5-1 資料處理與統計圖表', 800, 300, { size: 84, weight: 600, o: 1 });
+    tw(g, { o: 1, y: 0 }, .2, 1.1, out);
+    hide(g, m('table', -.6), .5);
+    const els = [];
+    const tt = word(scene, '八年甲班 25 人一週運動時間', 560, 150, { size: 36, weight: 700 });
+    show(tt, m('table', .2), .4); els.push(tt);
+    const tb = classTable(scene, 350, 200, ['n'], { rh: 66 });
+    showTable(tb, m('table', 1)); els.push(tb.lines, ...tb.cells.flat());
+    const q1 = word(scene, '未滿 6 小時有幾人？', 1200, 360, { size: 38, fill: SG, weight: 700 });
+    const q2 = word(scene, '6 小時以上占全班多少？', 1200, 450, { size: 38, fill: SG, weight: 700 });
+    show(q1, m('q', .5), .4); show(q2, m('q', 3), .4); els.push(q1, q2);
+    els.forEach(x => hide(x, D - .7, .6));
+  }],
+
+  ['cum', '累積次數分配表', (m, D) => {
+    const p = panel(0);
+    const tb = classTable(p, 220, 150, ['n', 'c'], { rh: 74 });
+    showTable(tb, .2, [2]);
+    const notes = ['3', '3 + 5 = 8', '8 + 8 = 16', '16 + 6 = 22', '22 + 3 = 25'];
+    'abcde'.split('').forEach((k, i) => {
+      show(tb.cells[i + 1][2], m(k, .4), .4);
+      show(ml(p, notes[i], tb.right + 50, tb.cy(i + 1) + 16, { size: 40, fill: BL }), m(k, .1), .4);
+    });
+    show(pill(p, '最後一組的累積次數 = 總人數', 800, 760, BL, { size: 30 }), m('last', .5), .5);
+  }],
+
+  ['cumLine', '累積次數分配折線圖', (m, D) => {
+    const p = panel(0);
+    const C = chart(p, 200, 740, 800, 520, 25, 5, .2, { yl: '累積次數（人）' });
+    const pts = [[C.X(0), C.Y(0)], ...CUM.map((v, i) => [C.X(2 * i + 2), C.Y(v)])];
+    pin(p, pts[0][0], pts[0][1], BL, m('start', .5));
+    show(word(p, '從 (0, 0) 開始', 1300, 300, { size: 32, fill: BL, weight: 700 }), m('start', 1), .4);
+    CUM.forEach((v, i) => {
+      const [x, y] = pts[i + 1], t0 = m('pts', i * 1.4);
+      pin(p, x, y, BL, t0);
+      show(word(p, String(v), x - 24, y - 16, { size: 28, fill: BL, weight: 700 }), t0 + .2, .3);
+    });
+    polyline(p, pts, BL, m('join', .1), 1.6);
+    show(pill(p, '點畫在組上限', 1300, 400, BL, { size: 32, w: 330 }), m('pts', .3), .5);
+    show(word(p, '（組上限, 累積次數）', 1300, 490, { size: 32, fill: COL.dim }), m('pts', 2), .4);
+    show(word(p, '只會往上，不會往下', 1300, 580, { size: 32, fill: SG, weight: 700 }), m('join', 1.6), .4);
+  }],
+
+  ['cumRead', '報讀累積次數', (m, D) => {
+    const p = panel(0);
+    const C = chart(p, 200, 740, 800, 520, 25, 5, .1, { yl: '累積次數（人）' });
+    const pts = [[C.X(0), C.Y(0)], ...CUM.map((v, i) => [C.X(2 * i + 2), C.Y(v)])];
+    show(path(p, 'M' + pts.map(([x, y]) => `${x} ${y}`).join('L'), { stroke: BL, 'stroke-width': 5, fill: 'none' }, { o: 0 }), .2, .4);
+    pts.forEach(([x, y]) => pin(p, x, y, BL, .3));
+    guide(p, C.X(6), 740, C.Y(16), 200, SG, m('under', .5));
+    show(word(p, '16', 186, C.Y(16) - 16, { size: 30, fill: SG, weight: 700, anchor: 'end' }), m('under', 1.5), .3);
+    show(word(p, '未滿 6 小時：16 人', 1300, 300, { size: 38, weight: 700 }), m('under', 1.8), .4);
+    show(word(p, '6 小時以上（含）', 1300, 440, { size: 38, weight: 700 }), m('over', .4), .4);
+    show(ml(p, '25 − 16 = 9', 1300, 530, { size: 56, fill: SG, anchor: 'middle' }), m('over', 4.5), .4);
+    show(word(p, '人', 1462, 522, { size: 38, fill: SG, weight: 700, anchor: 'start' }), m('over', 5.5), .3);
+  }],
+
+  ['q1', '隨堂練習', () => {
+    const p = panel(0);
+    const tb = classTable(p, 420, 70, ['n', 'c'], { rh: 62, size: 28 });
+    showTable(tb, .2);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-cum', prompt: ['看上面的累積次數，填入人數。'],
+    build: blanks([
+      { parts: ['未滿 4 小時有 ', { box: '8' }, ' 人'], why: '未滿 4 小時就是 2～4 這組的累積次數：3 + 5 = 8 人。', hint: '看 2～4 這一組的累積次數。',
+        fx: solWork([
+          { note: '2～4 這組的累積次數', m: ['3 + 5 = 8'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['4 小時以上（含）有 ', { box: '17' }, ' 人'], why: '全部 25 人減掉未滿 4 小時的 8 人：25 − 8 = 17 人。', hint: '全部人數減掉未滿 4 小時的人數。',
+        fx: solWork([
+          { note: '全部 − 未滿 4 小時', m: ['25 − 8 = 17'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['fair', '用比例比較才公平', (m, D) => {
+    const p = panel(0);
+    [['A 班', '30 人，24 人及格', 470, '24 ÷ 30 × 100% = 80%'], ['B 班', '25 人，21 人及格', 1130, '21 ÷ 25 × 100% = 84%']].forEach(([c, s, x, f], i) => {
+      const g = G(p, { o: 0 });
+      mk('rect', { x: x - 260, y: 150, width: 520, height: 180, rx: 24, fill: '#fffdf8', stroke: i ? GR : VX, 'stroke-width': 3 }, g);
+      T(g, c, { x, y: 220, size: 44, weight: 700, fill: i ? GR : VX, anchor: 'middle' });
+      T(g, s, { x, y: 290, size: 36, anchor: 'middle' });
+      show(g, m('a', i * 2.5), .5);
+      show(ml(p, f, x, 620, { size: 46, fill: i ? GR : VX, anchor: 'middle' }), m('c', 2 + i * 2.5), .4);
+    });
+    show(word(p, '及格人數 24 > 21，但兩班人數不一樣', 800, 430, { size: 36, fill: SG, weight: 700 }), m('b', .3), .4);
+    show(word(p, '算出及格人數占全班的百分率', 800, 520, { size: 32, fill: COL.dim }), m('c', .3), .4);
+    show(pill(p, 'B 班的比例比較高', 800, 740, GR, { size: 32 }), m('c', 7.5), .5);
+  }],
+
+  ['rel', '相對次數分配表', (m, D) => {
+    const p = panel(0);
+    const tb = classTable(p, 180, 150, ['n', 'r'], { rh: 74 });
+    showTable(tb, .2, [2]);
+    show(ruleBox(p, 1220, 230), m('a', -1), .5);
+    show(ml(p, '3 ÷ 25 × 100% = 12%', 1220, 420, { size: 44, fill: GR, anchor: 'middle' }), m('a', .5), .4);
+    show(tb.cells[1][2], m('a', 3), .4);
+    [2, 3, 4, 5].forEach((i, k) => show(tb.cells[i][2], m('all', .2 + k * .3), .4));
+    show(ml(p, '12 + 20 + 32 + 24 + 12 = 100', 1220, 560, { size: 36, fill: GR, anchor: 'middle' }), m('sum', .4), .4);
+    show(tb.cells[6][2], m('sum', .8), .4);
+  }],
+
+  ['relLine', '相對次數分配折線圖', (m, D) => {
+    const p = panel(0);
+    const C = chart(p, 200, 740, 800, 520, 40, 10, .2, { yl: '相對次數（%）' });
+    const pts = REL.map((v, i) => [C.X(2 * i + 1), C.Y(v)]);
+    REL.forEach((v, i) => show(word(p, String(2 * i + 1), pts[i][0], 812, { size: 26, fill: SG, weight: 700 }), m('mid', .3 + i * .2), .3));
+    show(word(p, '組中點', 1080, 812, { size: 26, fill: SG, weight: 700, anchor: 'start' }), m('mid', 1.4), .3);
+    REL.forEach((v, i) => {
+      pin(p, pts[i][0], pts[i][1], GR, m('pts', i * .35));
+      show(word(p, v + '%', pts[i][0], pts[i][1] - 22, { size: 26, fill: GR, weight: 700 }), m('pts', i * .35 + .2), .3);
+    });
+    polyline(p, pts, GR, m('join', .1), 1.3);
+    show(pill(p, '點畫在組中點', 1300, 300, GR, { size: 32, w: 330 }), m('mid', .3), .5);
+    show(word(p, '（組中點, 相對次數）', 1300, 400, { size: 32, fill: COL.dim }), m('pts', .5), .4);
+    show(word(p, '縱軸是百分率', 1300, 500, { size: 32, fill: SG, weight: 700 }), m('join', 3), .4);
+  }],
+
+  ['q2', '隨堂練習', () => {
+    const p = panel(0);
+    const tb = classTable(p, 450, 70, ['n', 'r'], { rh: 62, size: 28 });
+    showTable(tb, .2);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-rel', prompt: ['看上面的相對次數，填入百分率。'],
+    build: blanks([
+      { parts: ['未滿 4 小時的人占全班 ', { box: '32' }, '%'], why: '0～2 和 2～4 兩組相加：12% + 20% = 32%。', hint: '把 0～2、2～4 兩組的相對次數加起來。',
+        fx: solWork([
+          { note: '0～2 加 2～4', m: ['12% + 20% = 32%'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['6 小時以上（含）的人占全班 ', { box: '36' }, '%'], why: '6～8 和 8～10 兩組相加：24% + 12% = 36%。', hint: '把 6～8、8～10 兩組的相對次數加起來。',
+        fx: solWork([
+          { note: '6～8 加 8～10', m: ['24% + 12% = 36%'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['cumRel', '累積相對次數分配表', (m, D) => {
+    const p = panel(0);
+    const tb = classTable(p, 90, 130, ['n', 'r', 'cr'], { rh: 72 });
+    showTable(tb, .2, [3]);
+    const notes = ['12', '12 + 20 = 32', '32 + 32 = 64', '64 + 24 = 88', '88 + 12 = 100'];
+    'abcde'.split('').forEach((k, i) => {
+      show(tb.cells[i + 1][3], m(k, .3), .4);
+      show(ml(p, notes[i], tb.right + 40, tb.cy(i + 1) + 14, { size: 36, fill: TL }), m(k, 0), .4);
+    });
+    show(word(p, '也可以用累積次數算：', 470, 720, { size: 32, fill: COL.dim, weight: 700 }), m('m2', .3), .4);
+    show(ml(p, '16 ÷ 25 × 100% = 64%', 700, 732, { size: 44, fill: TL }), m('m2', 4), .4);
+  }],
+
+  ['cumRelLine', '累積相對次數分配折線圖', (m, D) => {
+    const p = panel(0);
+    const C = chart(p, 200, 740, 800, 520, 100, 20, .2, { yl: '累積相對次數（%）' });
+    const pts = [[C.X(0), C.Y(0)], ...CRL.map((v, i) => [C.X(2 * i + 2), C.Y(v)])];
+    pts.forEach(([x, y], i) => {
+      pin(p, x, y, TL, m('pts', i * .45));
+      if (i) show(word(p, CRL[i - 1] + '%', x - 34, y - 14, { size: 26, fill: TL, weight: 700 }), m('pts', i * .45 + .2), .3);
+    });
+    polyline(p, pts, TL, m('join', 0), 1.2);
+    show(pill(p, '點畫在組上限', 1300, 300, TL, { size: 32, w: 330 }), m('pts', .3), .5);
+    show(word(p, '從 0% 開始', 1300, 400, { size: 32, fill: COL.dim }), m('pts', 1), .4);
+    show(word(p, '最後到 100%', 1300, 500, { size: 32, fill: SG, weight: 700 }), m('top', .3), .4);
+  }],
+
+  ['readRel', '報讀累積相對次數', (m, D) => {
+    const p = panel(0);
+    const C = cumChart(p, .1, CRL, TL);
+    guide(p, C.X(6), 740, C.Y(64), 200, SG, m('under', .3));
+    show(word(p, '64', 186, C.Y(64) - 14, { size: 28, fill: SG, weight: 700, anchor: 'end' }), m('under', 1.2), .3);
+    show(word(p, '未滿 6 小時：64%', 1290, 200, { size: 36, weight: 700 }), m('under', 1.3), .4);
+    show(word(p, '6 小時以上（含）', 1290, 300, { size: 36, weight: 700 }), m('over', .2), .4);
+    show(ml(p, '100% − 64% = 36%', 1290, 370, { size: 44, fill: SG, anchor: 'middle' }), m('over', 2), .4);
+    show(ml(p, '25 × 36% = 9', 1260, 450, { size: 44, fill: SG, anchor: 'middle' }), m('people', .4), .4);
+    show(word(p, '人', 1412, 442, { size: 34, fill: SG, weight: 700, anchor: 'start' }), m('people', 2.5), .3);
+    guide(p, C.X(4), 740, C.Y(32), 200, BL, m('between', 2));
+    guide(p, C.X(8), 740, C.Y(88), 200, BL, m('between', 3.5));
+    show(word(p, '4～8 小時', 1290, 560, { size: 36, weight: 700 }), m('between', .3), .4);
+    show(ml(p, '88% − 32% = 56%', 1290, 630, { size: 44, fill: BL, anchor: 'middle' }), m('between', 5), .4);
+  }],
+
+  ['compare', '兩班一起比較', (m, D) => {
+    const p = panel(0);
+    const C = chart(p, 200, 740, 800, 520, 100, 20, .1, { yl: '累積相對次數（%）' });
+    const line = (vals, color, t0) => {
+      const pts = [[C.X(0), C.Y(0)], ...vals.map((v, i) => [C.X(2 * i + 2), C.Y(v)])];
+      polyline(p, pts, color, t0, 1.2);
+      pts.forEach(([x, y]) => pin(p, x, y, color, t0 + .2, 9));
+    };
+    line(CRL, TL, .3);
+    show(word(p, '甲班 25 人', 1290, 220, { size: 34, fill: TL, weight: 700 }), .4, .4);
+    line(CRL2, SG, m('two', 0));
+    show(word(p, '乙班 40 人', 1290, 280, { size: 34, fill: SG, weight: 700 }), m('two', .3), .4);
+    show(path(p, `M${C.X(6)} 740V${C.Y(100)}`, { stroke: COL.dim, 'stroke-width': 3, 'stroke-dasharray': '8 8' }, { o: 0 }), m('six', 0), .4);
+    show(word(p, '64%', C.X(6) - 20, C.Y(64) - 8, { size: 30, fill: TL, weight: 700, anchor: 'end' }), m('six', 2), .3);
+    show(word(p, '50%', C.X(6) + 20, C.Y(50) + 32, { size: 30, fill: SG, weight: 700, anchor: 'start' }), m('six', 4.5), .3);
+    show(word(p, '6 小時以上（含）', 1290, 420, { size: 34, weight: 700 }), m('ans', 0), .4);
+    show(word(p, '甲班 36%，乙班 50%', 1290, 490, { size: 34 }), m('ans', 1), .4);
+    show(pill(p, '乙班的比例比較高', 1290, 600, SG, { size: 30 }), m('ans', 2.5), .5);
+  }],
+
+  ['q3', '隨堂練習', () => {
+    const p = panel(0);
+    const C = chart(p, 300, 560, 760, 420, 100, 20, .1, { yl: '累積相對次數（%）' });
+    const pts = [[C.X(0), C.Y(0)], ...CRL2.map((v, i) => [C.X(2 * i + 2), C.Y(v)])];
+    show(path(p, 'M' + pts.map(([x, y]) => `${x} ${y}`).join('L'), { stroke: SG, 'stroke-width': 5, fill: 'none' }, { o: 0 }), .2, .4);
+    pts.forEach(([x, y], i) => {
+      pin(p, x, y, SG, .3, 9);
+      if (i) show(word(p, CRL2[i - 1] + '%', x - 30, y - 12, { size: 24, fill: SG, weight: 700 }), .4, .3);
+    });
+    show(word(p, '乙班 40 人', 1300, 300, { size: 36, fill: SG, weight: 700 }), .3, .4);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-crel', prompt: ['看上面乙班的累積相對次數分配折線圖。'],
+    build: blanks([
+      { parts: ['未滿 4 小時的人占 ', { box: '25' }, '%'], why: '找時間 4 的點，累積相對次數是 25%。', hint: '找橫軸 4 小時那一點的高度。',
+        fx: solWork([
+          { note: '橫軸 4 的點', m: ['25%'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['6 小時以上（含）有 ', { box: '20' }, ' 人'], why: '未滿 6 小時占 50%，6 小時以上占 100% − 50% = 50%，40 × 50% = 20 人。', hint: '先算 6 小時以上占幾 %，再乘以 40 人。',
+        fx: solWork([
+          { note: '以上（含）= 100% − 未滿', m: ['100% − 50% = 50%'] },
+          { note: '人數 = 總人數 × 百分率', m: ['40 × 50% = 20'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done) }],
+
+  ['q4', '隨堂練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-point', prompt: ['畫累積次數分配折線圖時，每一組的點要畫在哪一個位置的上方？'],
+    build: choice([
+      ['這一組的組上限'],
+      ['這一組的組中點'],
+      ['這一組的組下限'],
+      ['橫軸的最右邊'],
+    ], 0, '累積次數是「未滿組上限」的人數，所以點畫在組上限，例如 2～4 這組畫在 4 的上方。', [
+      null,
+      '組中點是畫次數或相對次數折線圖用的；累積次數要畫在組上限。',
+      '累積次數算的是「未滿組上限」的人數，點要畫在組上限，不是下限。',
+      '每一組都有自己的點，畫在該組組上限的上方。',
+    ]),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    const items = [
+      ['累積次數：次數依序相加；折線圖的點在組上限，從 0 開始', 'w1', ['3, 8, 16, 22, 25'], BL],
+      ['相對次數 = 次數 ÷ 總次數 × 100%；折線圖的點在組中點', 'w2', ['3 ÷ 25 × 100% = 12%'], GR],
+      ['累積相對次數最後是 100%；以上用 100% 去減，人數 = 總數 × 百分率', 'w3', ['100% − 64% = 36%,  25 × 36% = 9'], TL],
+    ];
+    items.forEach(([str, mark, ex, color], i) => {
+      const g = G(p, { x: -16, y: 190 + i * 210, o: 0 });
+      mk('circle', { cx: 160, cy: -12, r: 26, fill: color }, g);
+      T(g, String(i + 1), { x: 160, y: -1, size: 30, fill: '#fff', weight: 700, anchor: 'middle' });
+      T(g, str, { x: 210, size: 34, weight: 600 });
+      M(g, ex, { x: 210, y: 82, size: 50, fill: color, anchor: 'start' });
+      tw(g, { o: 1, x: 0 }, m(mark), .6);
+    });
+  }],
+
+  ['final1', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-jump', prompt: ['50 人立定跳遠：140～160 公分 6 人、160～180 公分 14 人、180～200 公分 18 人、200～220 公分 12 人。'],
+    build: blanks([
+      { parts: ['未滿 180 公分的人占 ', { box: '40' }, '%'], why: '未滿 180 公分有 6 + 14 = 20 人，20 ÷ 50 × 100% = 40%。', hint: '先加出未滿 180 公分的人數，再除以 50。',
+        fx: solWork([
+          { note: '未滿 180 公分的累積次數', m: ['6 + 14 = 20'] },
+          { note: '累積相對次數', m: ['20 ÷ 50 × 100% = 40%'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['180 公分以上（含）有 ', { box: '30' }, ' 人'], why: '18 + 12 = 30 人；也可以算 50 × (100% − 40%) = 30 人。', hint: '把 180～200、200～220 兩組相加。',
+        fx: solWork([
+          { note: '180～200 加 200～220', m: ['18 + 12 = 30'], ok: true },
+          { note: '驗算：總數 × 百分率', m: ['50 × 60% = 30'] },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 1 組，共 3 組') }],
+
+  ['final2', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-commute', prompt: ['200 人每天通勤時間的累積相對次數：未滿 10 分鐘 15%、未滿 20 分鐘 40%、未滿 30 分鐘 70%、未滿 40 分鐘 90%、未滿 50 分鐘 100%。'],
+    build: blanks([
+      { parts: ['20～30 分鐘這組的相對次數是 ', { box: '30' }, '%'], why: '未滿 30 分鐘 70% 減掉未滿 20 分鐘 40%：70% − 40% = 30%。', hint: '兩個相鄰的累積相對次數相減。',
+        fx: solWork([
+          { note: '未滿 30 − 未滿 20', m: ['70% − 40% = 30%'], ok: true },
+        ], { col: 0, of: 2 }) },
+      { parts: ['30 分鐘以上（含）有 ', { box: '60' }, ' 人'], why: '100% − 70% = 30%，200 × 30% = 60 人。', hint: '先用 100% 減掉未滿 30 分鐘的 70%。',
+        fx: solWork([
+          { note: '以上（含）= 100% − 未滿', m: ['100% − 70% = 30%'] },
+          { note: '人數 = 總數 × 百分率', m: ['200 × 30% = 60'], ok: true },
+        ], { col: 1, of: 2 }) },
+    ]),
+  }], done, '本節練習 · 第 2 組，共 3 組') }],
+
+  ['final3', '本節練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-true', prompt: ['下面哪一個說法是正確的？'],
+    build: choice([
+      ['各組相對次數加起來，等於總人數'],
+      ['累積相對次數分配表的最後一組，一定是 100%'],
+      ['累積次數分配折線圖的點，畫在各組的組中點'],
+      ['甲班某組人數比乙班多，這組占全班的比例也一定比較高'],
+    ], 1, '累積到最後一組，所有人都算進去了，所以一定是 100%。', [
+      '各組相對次數加起來是 100%；各組次數加起來才是總人數。',
+      null,
+      '累積次數折線圖的點畫在組上限；組中點是次數、相對次數折線圖用的。',
+      '兩班人數不同時，人數多不代表比例高，要比較相對次數。',
+    ]),
+  }], done, '本節練習 · 第 3 組，共 3 組') }],
+
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+// the relative-frequency rule card used in 'rel'
+function ruleBox(p, x, y) {
+  const g = G(p, { o: 0 });
+  mk('rect', { x: x - 300, y: y - 70, width: 600, height: 140, rx: 22, fill: '#fffdf8', stroke: GR, 'stroke-width': 3 }, g);
+  T(g, '相對次數', { x, y: y - 18, size: 30, weight: 700, fill: GR, anchor: 'middle' });
+  T(g, '次數 ÷ 總次數 × 100%', { x, y: y + 44, size: 38, weight: 600, fill: GR, anchor: 'middle' });
+  return g;
+}
+
+boot();
+</script>
+</body>
+</html>
